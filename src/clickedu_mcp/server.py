@@ -693,6 +693,418 @@ def set_subject_remark(
                 "clickedu_error": res["clickedu_error"],
                 "verified": now.strip() == new, "now": now})
 
+# ---------------------------------------------------------------------------
+# Evaluation items (the columns of the Avaluar page)
+# ---------------------------------------------------------------------------
+# Clickedu keeps them in 'Ítems avaluatius' (ctr=Subject/Items). Creating and
+# editing go through the item form (ctr=Subject/Item/ItemDefault&do=Save), the
+# weight is a separate AJAX call (ctr=Evaluate/EvaluateTermly&do=SavePercentage,
+# answering "1"), and deleting posts the page's form_eliminar
+# (ctr=Subject/Items&do=Delete) with items_eliminar="[<id>]". Clickedu warns that
+# deleting an item also deletes its grades, comments and linked competences.
+
+def _items_page(sid: str, trm: str) -> tuple[str, dict]:
+    q = f"go/Index.php?ctr=Subject/Items&do=Index&id={sid}" + (f"&trm={trm}" if trm else "")
+    page = _s().get(q)
+    err = parse.page_error(page)
+    if err:
+        raise ValueError(f"Clickedu said: {err}")
+    if 'id="form_eliminar"' not in page:
+        raise ValueError("This is not the 'Ítems avaluatius' page; Clickedu may have changed it.")
+    return page, parse.parse_items_page(page)
+
+
+def _structure(sid: str, trm: str) -> dict:
+    q = f"go/Index.php?ctr=Evaluate/EvaluateTermly&id={sid}" + (f"&trm={trm}" if trm else "")
+    page = _s().get(q)
+    err = parse.page_error(page)
+    if err:
+        raise ValueError(f"Clickedu said: {err}")
+    data = parse.parse_evaluation_structure(page)
+    m = re.search(r"var trmId\s*=\s*\"?(\d+)", page)
+    data["trm_id"] = m.group(1) if m else ""
+    return data
+
+
+def _pick_item(structure: dict, key: str) -> dict | str:
+    key = str(key).strip()
+    hits = [i for i in structure["items"]
+            if key == i["item_id"] or (i["code"] and key.lower() == i["code"].lower())]
+    if len(hits) != 1:
+        return (f"item '{key}' matches {len(hits)} sections/activities; "
+                "use the item_id from get_evaluation.")
+    return hits[0]
+
+
+def _parse_weight(weight: str) -> float | None | str:
+    w = str(weight).strip().replace(",", ".")
+    if w == "":
+        return None
+    try:
+        v = float(w)
+    except ValueError:
+        return "weight must be a number between 0 and 100."
+    if not 0 <= v <= 100:
+        return "weight must be between 0 and 100."
+    return v
+
+
+def _fmt_weight(v: float) -> str:
+    return str(int(v)) if v == int(v) else str(v)
+
+
+def _save_weight(sid: str, trm_id: str, w: dict, value: float) -> bool:
+    """What the page does when a weight input changes (savePercentage)."""
+    resp = _s().post(f"go/Index.php?ctr=Evaluate/EvaluateTermly&do=SavePercentage&id={sid}",
+                     data={"itemId": w["item_id"], "percentage": _fmt_weight(value),
+                           "itemType": w["item_type"], "parentItemType": w["parent_type"],
+                           "parentItemId": w["parent_id"], "cgapId": sid, "avalId": trm_id})
+    return resp.strip() == "1"
+
+
+def _cells_with_grades(sid: str, trm: str, item_id: str) -> int:
+    grades = json.loads(_s().get(
+        f"go/Index.php?ctr=Evaluate/EvaluateTermly&do=GetGrades&id={sid}&&trm={trm}") or "[]")
+    return sum(1 for g in grades if isinstance(g, dict) and str(g.get("id_criteri")) == item_id
+               and any(g.get(k) not in (None, "") for k in ("nota", "nota_mod", "text")))
+
+
+def _item_form(sid: str, item_id: str, trm_id: str) -> tuple[str, dict]:
+    """The item form as the browser would submit it (new item when item_id is "")."""
+    if item_id:
+        q = f"go/Index.php?ctr=Subject/Item/Item&do=Edit&id={sid}&it={item_id}&trm={trm_id}"
+    else:
+        q = f"go/Index.php?ctr=Subject/Item/ItemDefault&do=New&id={sid}"
+    page = _s().get(q)
+    err = parse.page_error(page)
+    if err:
+        raise ValueError(f"Clickedu said: {err}")
+    m = re.search(r'<form[^>]*id="formulari_items"[^>]*action="([^"]*)"', page) or \
+        re.search(r'<form[^>]*action="([^"]*)"[^>]*id="formulari_items"', page)
+    if not m:
+        raise ValueError("The item form was not found; Clickedu may have changed it.")
+    data = parse.collect_form_state(page, form_action_contains="ItemDefault&do=Save")
+    if not data or "v_nom" not in data or "v_codi_criteri" not in data:
+        raise ValueError("The item form is missing its name or code field.")
+    # A browser never sends the competence picker list itself, only the hidden
+    # "competencies" JSON, nor "Nota numèrica" (the page's script ticks and
+    # disables it, so it is not submitted).
+    data.pop("available_competencies", None)
+    data.pop("selected_competencies", None)
+    data.pop("selector_idioma", None)
+    data.pop("tipus_avaluacio[]", None)
+    # The quantifier group select is only enabled (and sent) when the item also
+    # uses quantifiers; otherwise sending it empty makes Clickedu reject the save.
+    quant = re.search(r'<input[^>]*name="tipus_avaluacio\[\]"[^>]*value="2"[^>]*checked', page)
+    if quant:
+        data["tipus_avaluacio[]"] = "2"
+    else:
+        data.pop("id_quantizer_group", None)
+    data.setdefault("competencies", "")
+    data["search"] = ""
+    return m.group(1).replace("&amp;", "&").replace("../", ""), data
+
+
+def _parent_choices(sid: str, item_id: str, trm_id: str) -> tuple[list[str], list[str]]:
+    """Possible parents (itemPare[]) and the ones currently ticked."""
+    page = _s().post(f"go/Index.php?ctr=Subject/Item/ItemDefault&do=StructureItems"
+                     f"&id={sid}&it={item_id}", data={"id_avaluacio": trm_id})
+    allowed, ticked = [], []
+    for inp in re.findall(r'<input[^>]*name="itemPare\[\]"[^>]*>', page):
+        v = re.search(r'value="(\d+)"', inp)
+        if not v or "disabled" in inp:
+            continue
+        allowed.append(v.group(1))
+        if re.search(r"\bCHECKED\b|\bchecked\b", inp):
+            ticked.append(v.group(1))
+    return allowed, ticked
+
+
+def _item_summary(i: dict | None) -> dict | None:
+    if not i:
+        return None
+    return {k: i.get(k) for k in ("item_id", "code", "name", "level", "parent_id",
+                                  "weight_percent")}
+
+
+@mcp.tool()
+def create_evaluation_item(
+    subject_id: str,
+    name: str,
+    code: str,
+    parent: str = "",
+    weight: str = "",
+    term_id: str = "",
+    confirm: bool = False,
+) -> str:
+    """Create ONE new column (evaluation item) in the 'Avaluar' page of one
+    subject and term, like 'Nou ítem' in Clickedu: a numeric-grade item with a
+    name and a short code (the column header, max 20 characters).
+
+    parent: leave empty for a new section (top level, weighs on the final grade),
+    or give the item_id or code of a section to make it an activity inside it.
+    weight: optional percentage (0-100); for a section it is its weight in the
+    final grade, for an activity its weight inside the section. Clickedu does not
+    rebalance the other weights.
+
+    Without confirm=True it returns a PREVIEW and creates nothing; call again with
+    confirm=True only after the teacher approves. One item per call."""
+    sid, trm = str(subject_id).strip(), str(term_id).strip()
+    if not sid.isdigit() or (trm and not trm.isdigit()):
+        return _err("subject_id and term_id must be numeric.")
+    nm, cd = " ".join(str(name).split()), str(code).strip()
+    if not nm or not cd:
+        return _err("name and code are required.")
+    if len(nm) > 2000 or len(cd) > 20:
+        return _err("name can be at most 2000 characters and code at most 20.")
+    w = _parse_weight(weight)
+    if isinstance(w, str):
+        return _err(w)
+    try:
+        structure = _structure(sid, trm)
+        trm_id = trm or structure["trm_id"]
+        if not trm_id:
+            return _err("Could not tell which term the page is on; pass term_id.")
+        if any(i["code"] and i["code"].lower() == cd.lower() for i in structure["items"]):
+            return _err(f"There is already an item with code '{cd}' in this term.")
+        par = None
+        if str(parent).strip():
+            par = _pick_item(structure, parent)
+            if isinstance(par, str):
+                return _err(par)
+            if par["level"] != "section":
+                return _err("parent must be a section (a top-level item), not an activity.")
+        action, form = _item_form(sid, "", trm_id)
+        allowed, _ = _parent_choices(sid, "", trm_id)
+    except LoginError as e:
+        return _err(f"login: {e}")
+    except (ValueError, json.JSONDecodeError) as e:
+        return _err(str(e))
+    if par and par["item_id"] not in allowed:
+        return _err("Clickedu does not allow that section as a parent.")
+    preview = {
+        "action": "create_evaluation_item",
+        "subject": structure.get("subject"), "course": structure.get("course"),
+        "term": structure.get("term"),
+        "new_item": {"name": nm, "code": cd, "level": "activity" if par else "section",
+                     "parent": _item_summary(par), "weight_percent": w},
+        "note": "Clickedu does not rebalance the other weights.",
+    }
+    if not confirm:
+        return _ok({**preview, "done": False,
+                    "confirm": "Call again with confirm=true to create this one item."})
+
+    form.update({"v_nom": nm, "v_codi_criteri": cd, "id_avaluacio": trm_id,
+                 "tipus_item": "0"})
+    pairs = list(form.items())
+    if par:
+        pairs.append(("itemPare[]", par["item_id"]))
+    before_ids = {i["item_id"] for i in structure["items"]}
+    try:
+        resp = _s().post(action, data=pairs)
+        after = _structure(sid, trm_id)
+    except LoginError as e:
+        return _err(f"login: {e}")
+    except ValueError as e:
+        return _err(f"Saved, but the page could not be re-read to verify: {e}")
+    alert = parse.page_alert(resp)
+    new = next((i for i in after["items"] if i["item_id"] not in before_ids
+                and (i["code"] or "").lower() == cd.lower()), None)
+    out = {**preview, "done": bool(new), "clickedu": alert, "created": _item_summary(new)}
+    if not new:
+        return _ok({**out, "verified": False,
+                    "error": "The new item does not appear on the Avaluar page."})
+    out["verified"] = (new["level"] == ("activity" if par else "section")
+                       and (not par or new["parent_id"] == par["item_id"]))
+    if w is not None:
+        try:
+            _, ip = _items_page(sid, trm_id)
+            wi = ip["weights"].get(new["item_id"])
+            ok = bool(wi) and _save_weight(sid, trm_id, wi, w)
+            _, ip = _items_page(sid, trm_id)
+            now = (ip["weights"].get(new["item_id"]) or {}).get("weight_percent")
+        except (LoginError, ValueError) as e:
+            return _ok({**out, "weight_saved": False, "weight_error": str(e)})
+        out.update({"weight_saved": ok and (now or 0) == w, "weight_now": now})
+    return _ok(out)
+
+
+@mcp.tool()
+def update_evaluation_item(
+    subject_id: str,
+    item: str,
+    name: str = "",
+    code: str = "",
+    weight: str = "",
+    term_id: str = "",
+    confirm: bool = False,
+) -> str:
+    """Change ONE existing column (evaluation item) of the 'Avaluar' page: its
+    name, its code (column header) and/or its weight (%). Fields left empty stay
+    as they are; everything else about the item (parent, type, competences) is
+    posted back unchanged. item is the item_id or code from get_evaluation.
+
+    The weight of a section is its share of the final grade; of an activity, its
+    share inside its section. Clickedu does not rebalance the other weights, and
+    the stored section and final grades are not recalculated (calculate_grades).
+
+    Without confirm=True it returns a PREVIEW and changes nothing; call again with
+    confirm=True only after the teacher approves. One item per call."""
+    sid, trm = str(subject_id).strip(), str(term_id).strip()
+    if not sid.isdigit() or (trm and not trm.isdigit()):
+        return _err("subject_id and term_id must be numeric.")
+    nm, cd = " ".join(str(name).split()), str(code).strip()
+    if len(nm) > 2000 or len(cd) > 20:
+        return _err("name can be at most 2000 characters and code at most 20.")
+    w = _parse_weight(weight)
+    if isinstance(w, str):
+        return _err(w)
+    if not nm and not cd and w is None:
+        return _err("Give a new name, code or weight.")
+    try:
+        structure = _structure(sid, trm)
+        trm_id = trm or structure["trm_id"]
+        it = _pick_item(structure, item)
+        if isinstance(it, str):
+            return _err(it)
+        if cd and any(i["code"] and i["code"].lower() == cd.lower()
+                      and i["item_id"] != it["item_id"] for i in structure["items"]):
+            return _err(f"There is already another item with code '{cd}' in this term.")
+        _, ip = _items_page(sid, trm_id)
+        wi = ip["weights"].get(it["item_id"])
+        if w is not None and not wi:
+            return _err("That item's weight cannot be edited in Clickedu.")
+        action, form, ticked = "", {}, []
+        if nm or cd:
+            action, form = _item_form(sid, it["item_id"], trm_id)
+            if form.get("id_criteri_avaluacio") != it["item_id"]:
+                return _err("The item form did not load that item; nothing was changed.")
+            _, ticked = _parent_choices(sid, it["item_id"], trm_id)
+    except LoginError as e:
+        return _err(f"login: {e}")
+    except (ValueError, json.JSONDecodeError) as e:
+        return _err(str(e))
+    old_w = wi["weight_percent"] if wi else it.get("weight_percent")
+    changes = {}
+    if nm and nm != form.get("v_nom"):
+        changes["name"] = {"before": form.get("v_nom"), "after": nm}
+    if cd and cd != form.get("v_codi_criteri"):
+        changes["code"] = {"before": form.get("v_codi_criteri"), "after": cd}
+    if w is not None and w != (old_w or 0):
+        changes["weight_percent"] = {"before": old_w, "after": w}
+    preview = {
+        "action": "update_evaluation_item",
+        "subject": structure.get("subject"), "course": structure.get("course"),
+        "term": structure.get("term"), "item": _item_summary(it), "changes": changes,
+        "note": ("Clickedu does not rebalance the other weights or recalculate stored "
+                 "grades." if "weight_percent" in changes else None),
+    }
+    if not changes:
+        return _ok({**preview, "done": False, "result": "unchanged, nothing to save"})
+    if not confirm:
+        return _ok({**preview, "done": False,
+                    "confirm": "Call again with confirm=true to apply these changes."})
+
+    out = {**preview, "done": True}
+    try:
+        if "name" in changes or "code" in changes:
+            form["v_nom"] = changes.get("name", {}).get("after", form["v_nom"])
+            form["v_codi_criteri"] = changes.get("code", {}).get("after", form["v_codi_criteri"])
+            pairs = list(form.items()) + [("itemPare[]", p) for p in ticked]
+            out["clickedu"] = parse.page_alert(_s().post(action, data=pairs))
+        if "weight_percent" in changes:
+            out["weight_saved"] = _save_weight(sid, trm_id, wi, w)
+        after = _structure(sid, trm_id)
+        _, ip = _items_page(sid, trm_id)
+    except LoginError as e:
+        return _err(f"login: {e}")
+    except ValueError as e:
+        return _err(f"Saved, but the page could not be re-read to verify: {e}")
+    now = next((i for i in after["items"] if i["item_id"] == it["item_id"]), None)
+    now_w = (ip["weights"].get(it["item_id"]) or {}).get("weight_percent")
+    ok = bool(now)
+    if now and "name" in changes:
+        ok &= now["name"] == changes["name"]["after"]
+    if now and "code" in changes:
+        ok &= now["code"] == changes["code"]["after"]
+    if "weight_percent" in changes:
+        ok &= (now_w or 0) == w  # Clickedu shows a weight of 0 as an empty box
+    if now:
+        now = {**_item_summary(now), "weight_percent": now_w}
+    return _ok({**out, "verified": ok, "now": now})
+
+
+@mcp.tool()
+def delete_evaluation_item(
+    subject_id: str,
+    item: str,
+    term_id: str = "",
+    confirm: bool = False,
+) -> str:
+    """Delete ONE column (evaluation item) from a subject, like ticking it in
+    'Ítems avaluatius' and pressing 'Eliminar seleccionats'. item is the item_id
+    or code from get_evaluation.
+
+    Clickedu deletes everything linked to the item with it: its grades, comments
+    and related competences. That cannot be undone. The preview counts the grades
+    that would be lost. Clickedu only lets a teacher delete items without
+    activities inside (delete those first) that are not shared or locked.
+
+    Without confirm=True it returns a PREVIEW and deletes nothing; call again with
+    confirm=True only after the teacher approves. One item per call."""
+    sid, trm = str(subject_id).strip(), str(term_id).strip()
+    if not sid.isdigit() or (trm and not trm.isdigit()):
+        return _err("subject_id and term_id must be numeric.")
+    try:
+        structure = _structure(sid, trm)
+        trm_id = trm or structure["trm_id"]
+        it = _pick_item(structure, item)
+        if isinstance(it, str):
+            return _err(it)
+        page, ip = _items_page(sid, trm_id)
+        graded = _cells_with_grades(sid, trm_id, it["item_id"])
+    except LoginError as e:
+        return _err(f"login: {e}")
+    except (ValueError, json.JSONDecodeError) as e:
+        return _err(str(e))
+    children = [i for i in structure["items"] if i.get("parent_id") == it["item_id"]]
+    preview = {
+        "action": "delete_evaluation_item",
+        "subject": structure.get("subject"), "course": structure.get("course"),
+        "term": structure.get("term"), "item": _item_summary(it),
+        "grades_that_would_be_deleted": graded,
+        "warning": ("Clickedu also deletes this item's grades, comments and related "
+                    "competences. This cannot be undone."),
+    }
+    if children:
+        return _err(f"'{it['code']}' has activities inside "
+                    f"({', '.join(c['code'] or c['item_id'] for c in children)}); "
+                    "delete those first.")
+    if ip["deletable"].get(it["item_id"]) != "item":
+        return _err("Clickedu does not let you delete this item from 'Ítems avaluatius' "
+                    "(it may be shared, locked or created by the school).")
+    if not confirm:
+        return _ok({**preview, "done": False,
+                    "confirm": "Call again with confirm=true to delete this one item."})
+
+    data = parse.collect_form_state(page, form_action_contains="Subject/Items&do=Delete")
+    if "items_eliminar" not in data:
+        return _err("The delete form was not found; nothing was deleted.")
+    data.update({f"criteri_avaluacio[{it['item_id']}]": "on",
+                 "items_eliminar": f"[{it['item_id']}]",
+                 "criteris_text_eliminar": "", "items_anteriors_eliminar": ""})
+    try:
+        resp = _s().post(f"go/Index.php?ctr=Subject/Items&do=Delete&id={sid}", data=data)
+        after = _structure(sid, trm_id)
+    except LoginError as e:
+        return _err(f"login: {e}")
+    except ValueError as e:
+        return _err(f"Sent, but the page could not be re-read to verify: {e}")
+    gone = not any(i["item_id"] == it["item_id"] for i in after["items"])
+    return _ok({**preview, "done": gone, "clickedu": parse.page_alert(resp),
+                "verified": gone})
+
+
 @mcp.tool()
 def mark_attendance(
     cgap: str,

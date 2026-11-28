@@ -969,3 +969,48 @@ def parse_message_compose(html: str) -> dict:
         "recipients": recipients,
         "token": token_el.get("value", "") if token_el else "",
     }
+
+
+def parse_items_page(html: str) -> dict:
+    """The 'Ítems avaluatius' management page of one subject and term
+    (go/Index.php?ctr=Subject/Items&do=Index&id=<subject>&trm=<term>): the weight
+    input of every item (with the attributes the page's savePercentage() posts),
+    the items Clickedu lets the teacher delete (the 'Eliminar' checkboxes), and the
+    sum of the top-level weights the page shows."""
+    soup = _soup(html)
+    weights = {}
+    total = None
+    for inp in soup.select("input.InputPercent"):
+        name = inp.get("name") or ""
+        if name == "percent_parent_0_0_0":
+            v = inp.get("value") or ""
+            total = float(v) if re.fullmatch(r"\d+(\.\d+)?", v) else None
+            continue
+        if inp.has_attr("disabled") or name.startswith("percent_parent_"):
+            continue
+        item = inp.get("attr-item")
+        if item and item not in weights:
+            v = inp.get("value") or ""
+            weights[item] = {
+                "item_id": item,
+                "parent_id": inp.get("attr-pare"),
+                "item_type": inp.get("attr-type") or "",
+                "parent_type": inp.get("attr-pare-type") or "",
+                "level": inp.get("level"),
+                "weight_percent": float(v) if re.fullmatch(r"\d+(\.\d+)?", v) else None,
+            }
+    deletable = {}
+    for cb in soup.select("input.CheckEliminar"):
+        m = re.fullmatch(r"criteri_avaluacio\[(\d+)\]", cb.get("name") or "")
+        if m:
+            deletable[m.group(1)] = cb.get("tipus") or "item"
+    terms = sorted(set(re.findall(r"trm=(\d+)", html)))
+    return {"weights": weights, "deletable": deletable, "top_level_total": total,
+            "term_ids": terms}
+
+
+def page_alert(html: str) -> str | None:
+    """The message of a Clickedu bootbox alert, success or failure
+    ('Guardat correctament', 'Eliminat correctament', 'Dades incorrectes')."""
+    m = re.search(r"bootbox\.alert\(\{[^}]*?message\s*:\s*'([^']*)'", html, re.S)
+    return _clean(re.sub(r"<[^>]+>", " ", m.group(1))) if m else None

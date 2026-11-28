@@ -7,7 +7,7 @@ handles students' data, so keep that in mind in every change.
 ## Ground rules
 
 - **Reads are free; every write is one explicit, teacher-confirmed action.** The
-  write tools (`mark_attendance`, `set_grade`, `set_subject_remark`, `send_message`...) return a preview first and only
+  write tools (`mark_attendance`, `set_grade`, `set_subject_remark`, `delete_evaluation_item`, `send_message`...) return a preview first and only
   POST when called again with `confirm=true`. Never add bulk writes, loops over a
   class, scheduled runs, or student impersonation (`popup_suplantar_alu`).
 - **No credentials in code, tests, fixtures, logs, or commit messages.** Secrets
@@ -99,6 +99,30 @@ and its scripts (`jquery_actions.js`, `jquery_calculation.js`,
   it saves through the same `do=Save`. The per-student `do=Remarks` popup on the
   Avaluar page is read-only. A new type 123 object is created with `ind_acta`
   true, matching the page's default "Visible a l'acta" tick.
+- The columns themselves (evaluation items) are managed in "Ítems avaluatius"
+  (`ctr=Subject/Items&do=Index&id=<subject_id>&trm=<term>`):
+  - Create and edit post the item form (`formulari_items`, from
+    `ctr=Subject/Item/ItemDefault&do=New&id=<subject>` or
+    `ctr=Subject/Item/Item&do=Edit&id=<subject>&it=<item>&trm=<term>`) to
+    `ItemDefault&do=Save&id=<subject>&it=<item or empty>&trm=<term>`. The parent
+    goes as `itemPare[]`, listed by `ItemDefault&do=StructureItems` (POST
+    `id_avaluacio`). Replay it like a browser: no `tipus_avaluacio[]` ("Nota
+    numèrica" is disabled by the page script), and no `id_quantizer_group`
+    unless the item uses quantifiers; sending it empty makes Clickedu drop the
+    save silently (no alert, no item). The answer is a bootbox alert
+    "Guardat correctament".
+  - The weight is a separate POST to `EvaluateTermly&do=SavePercentage&id=<subject>`
+    with the weight input's attributes (`itemId`, `percentage`, `itemType`,
+    `parentItemType`, `parentItemId`, `cgapId`, `avalId`); it answers `1`.
+    A weight of 0 is shown afterwards as an empty box.
+  - Delete posts `form_eliminar` to `ctr=Subject/Items&do=Delete&id=<subject>`
+    with `criteri_avaluacio[<id>]=on` and `items_eliminar=[<id>]`; it answers
+    "Eliminat correctament". Clickedu deletes the item's grades, comments and
+    competences with it. Only items with an `CheckEliminar` box (no children,
+    not shared) can be deleted.
+  - Validated on a real account on 2026-11-28: create (section and activity,
+    with weight), rename, change code, change weight and delete, each
+    verified by re-reading, on throwaway items that were deleted afterwards.
 - Validated on a real account on 2026-11-19: one `confirm=true` save of a new
   activity grade answered JSON with `msg` "Guardat correctament" and `error`
   not 1, the re-read showed the new value, and a
