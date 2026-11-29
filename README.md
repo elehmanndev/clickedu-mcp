@@ -69,6 +69,11 @@ Read (return clean JSON):
 | `get_student_daily(alu_id, class_id, date_from, date_to)` | student file "Dia a dia" (each absence, late, homework, observation by date) |
 | `get_class_behaviour(class_id, date_from, date_to)` | `go/Index.php?ctr=Classes/Behaviour` (incidents and merits) |
 | `get_evaluation(subject_id, term_id)` | `go/Index.php?ctr=Evaluate/EvaluateTermly` (sections, activities, weights, grades) |
+| `get_class_indicators(class_id, term_id)` | `go/Index.php?ctr=Classes/Indicators` (tutor: classroom parameters, homework, absences of the group) |
+| `get_class_personal_data(class_id)` | `go/Index.php?ctr=Classes/PersonalData` (tutor: diversity measures, medications, authorisations, interviews) |
+| `get_class_notes(class_id)` | `go/Index.php?ctr=Classes/Notes` (tutor: notes teachers left for the group) |
+| `get_class_grades(class_id, term_ids, student_ids, subject_ids)` | `go/Index.php?ctr=Classes/GridItems` (tutor: every subject's item grades per student) |
+| `get_evaluation_phrases()` | `assignatures/frases_avaluacio.php` (your own phrases for remarks) |
 | `list_message_recipients(query)` | compose directory (read-only) |
 
 Every read answers with a `status`: `ok` (has data), `empty` (read fine, nothing
