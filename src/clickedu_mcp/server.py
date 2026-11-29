@@ -33,7 +33,7 @@ def _s() -> ClickeduSession:
 
 _LIST_KEYS = ("events", "sessions", "students", "subjects", "messages", "entries",
               "contacts", "documents", "items", "recipients", "incidents",
-              "evaluations")
+              "evaluations", "students")
 
 
 def _read(path: str, parser, post: list | None = None) -> str:
@@ -46,7 +46,7 @@ def _read(path: str, parser, post: list | None = None) -> str:
         html = _s().post(path, data=post) if post is not None else _s().get(path)
     except LoginError as e:
         return _ok({"status": "error", "error": f"login: {e}"})
-    err = parse.page_error(html)
+    err = parse.page_error(html) or parse.unexpected_error_page(html)
     if err:
         return _ok({"status": "error", "error": f"Clickedu said: {err}", "page": path})
     try:
@@ -292,6 +292,107 @@ def get_monthly_attendance(class_id: str, months: list[str] | None = None) -> st
     form = [("mesos[]", m) for m in ms] + [("export", "0")]
     return _read(path, parse.parse_monthly_accumulated, post=form)
 
+
+def _class_id(class_id: str) -> str | None:
+    cid = str(class_id).strip()
+    return cid if cid.isdigit() else None
+
+@mcp.tool()
+def get_class_indicators(class_id: str, term_id: str = "") -> str:
+    """'Indicadors generals de la classe' of a class you tutor: how many times
+    each classroom control parameter was recorded for the group (behaviour,
+    work, reading...), homework done / not done (with %), and the group's
+    absences and lates (justified or not). term_id narrows it to one term
+    (ids listed in the answer as terms); omit it for the whole school year.
+    Read-only. class_id from get_subjects_and_rosters ('la meva classe')."""
+    cid = _class_id(class_id)
+    trm = str(term_id).strip()
+    if not cid or (trm and not trm.isdigit()):
+        return _err("class_id and term_id must be numeric.")
+    path = f"go/Index.php?ctr=Classes/Indicators&do=Index&id={cid}"
+    return _read(path, parse.parse_class_indicators, post=[("aval", trm)] if trm else None)
+
+@mcp.tool()
+def get_class_personal_data(class_id: str) -> str:
+    """'Dades personals' of a class you tutor: attention-to-diversity measures
+    (PI, adaptations, simultaneous studies...) with dates and remarks,
+    medications, authorisations and arranged parent interviews. This is
+    sensitive student data: use it to answer the teacher, do not copy it
+    elsewhere. Read-only."""
+    cid = _class_id(class_id)
+    if not cid:
+        return _err("class_id must be numeric.")
+    return _read(f"go/Index.php?ctr=Classes/PersonalData&do=Index&id={cid}",
+                 parse.parse_class_personal_data)
+
+@mcp.tool()
+def get_class_notes(class_id: str) -> str:
+    """'Anotacions' of a class you tutor: the general notes teachers left for
+    the group (title, date, teacher, subject, session and text), for example the
+    work set for a session when the teacher was away. Read-only."""
+    cid = _class_id(class_id)
+    if not cid:
+        return _err("class_id must be numeric.")
+    return _read(f"go/Index.php?ctr=Classes/Notes&do=Index&id={cid}", parse.parse_class_notes)
+
+@mcp.tool()
+def get_class_grades(class_id: str, term_ids: list[str] | None = None,
+                     student_ids: list[str] | None = None,
+                     subject_ids: list[str] | None = None) -> str:
+    """'Notes dels ítems avaluatius' of a class you tutor: every student's grade
+    in every evaluation item of every subject (not only yours), per term. It is
+    the tutor's cross-subject view; get_evaluation reads one subject in depth.
+
+    Without filters it covers all students and subjects of the group for the
+    first term Clickedu preselects (usually the current one). term_ids,
+    student_ids and subject_ids narrow or widen it; valid ids come back as
+    options. A whole class over all terms is large: ask for one student or one
+    term at a time. Read-only: it runs the page's search, never a save."""
+    cid = _class_id(class_id)
+    if not cid:
+        return _err("class_id must be numeric.")
+    lists = {"term_ids": term_ids or [], "student_ids": student_ids or [], "subject_ids": subject_ids or []}
+    for k, v in lists.items():
+        if not all(str(x).strip().isdigit() for x in v):
+            return _err(f"{k} must be numeric ids.")
+    path = f"go/Index.php?ctr=Classes/GridItems&do=Index&id={cid}"
+    try:
+        page = _s().get(path)
+    except LoginError as e:
+        return _ok({"status": "error", "error": f"login: {e}"})
+    err = parse.page_error(page) or parse.unexpected_error_page(page)
+    if err:
+        return _ok({"status": "error", "error": f"Clickedu said: {err}", "page": path})
+    opts = parse.grid_items_options(page)
+    valid = {"term_ids": {o["id"] for o in opts["terms"]},
+             "student_ids": {o["id"] for o in opts["students"]},
+             "subject_ids": {o["id"] for o in opts["subjects"]}}
+    for k, v in lists.items():
+        bad = [x for x in v if str(x).strip() not in valid[k]]
+        if bad:
+            return _ok({"status": "error", "error": f"{k} not in this class: {bad}", "options": opts})
+    soup_terms = re.findall(r'name="avaluacions\[\]".*?</select>', page, re.S)
+    preselected = re.findall(r'<option value="(\d+)" SELECTED', soup_terms[0]) if soup_terms else []
+    terms = [str(x).strip() for x in lists["term_ids"]] or preselected[:1] or [o["id"] for o in opts["terms"]][:1]
+    students = [str(x).strip() for x in lists["student_ids"]] or [o["id"] for o in opts["students"]]
+    subjects = [str(x).strip() for x in lists["subject_ids"]] or [o["id"] for o in opts["subjects"]]
+    form = ([("alumnes[]", a) for a in students] + [("avaluacions[]", t) for t in terms]
+            + [("markType", "1"), ("showAll", "1")] + [("assignatures[]", s) for s in subjects])
+    out = json.loads(_read(path, parse.parse_grid_items, post=form))
+    if out.get("status") != "error":
+        out["options"] = opts
+        out["terms_read"] = terms
+        if not any(i.get("grade") for st in out.get("students", []) for sb in st["subjects"] for i in sb["items"]):
+            out["status"] = "empty"
+    return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+
+@mcp.tool()
+def get_evaluation_phrases() -> str:
+    """Your own 'Frases d'avaluació': the phrases you saved for evaluation and
+    report-card remarks (order, use, text). Use them to write remarks in your
+    usual wording. status "empty" means you have none of your own yet.
+    Read-only; it never copies phrases from a colleague."""
+    return _read("assignatures/frases_avaluacio.php", parse.parse_evaluation_phrases)
 
 # =====================================================================
 # WRITE TOOLS (gated: preview unless confirm=True; single action only)

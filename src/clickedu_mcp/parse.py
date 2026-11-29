@@ -1014,3 +1014,232 @@ def page_alert(html: str) -> str | None:
     ('Guardat correctament', 'Eliminat correctament', 'Dades incorrectes')."""
     m = re.search(r"bootbox\.alert\(\{[^}]*?message\s*:\s*'([^']*)'", html, re.S)
     return _clean(re.sub(r"<[^>]+>", " ", m.group(1))) if m else None
+
+
+# --- tutor class pages ('La meva classe') ------------------------------------
+def unexpected_error_page(html: str) -> str | None:
+    """Clickedu's full-page error screens ('Vaja! Ha ocorregut un error
+    inesperat', 'Llamp de rellamp! Alguna cosa ha anat malament'), which come
+    back with a normal status instead of real content."""
+    soup = _soup(html)
+    msg = soup.select_one(".TitleMsg")
+    if msg and soup.select_one(".TextMsg"):
+        return _clean(msg.get_text(" ")) or "Clickedu showed an error page"
+    return None
+
+
+def _cell_count(td) -> dict:
+    """A cell of the indicators table holds a small table of label -> count."""
+    out = {}
+    for tr in td.find_all("tr"):
+        tds = tr.find_all("td")
+        if len(tds) >= 2:
+            raw = _clean(tds[1].get_text(" "))
+            m = re.match(r"(\d+)(?:\s*\(([\d.]+)%\))?", raw)
+            out[_clean(tds[0].get_text(" "))] = (
+                {"count": int(m.group(1)), **({"percent": float(m.group(2))} if m.group(2) else {})}
+                if m else raw
+            )
+    return out
+
+
+def parse_class_indicators(html: str) -> dict:
+    """'Indicadors generals de la classe': counts of every classroom control
+    parameter (behaviour, work, reading...), homework done / not done and
+    absences / lates of the whole group, grouped by section."""
+    soup = _soup(html)
+    terms = []
+    sel = soup.find("select", attrs={"name": "aval"})
+    if sel:
+        for o in sel.find_all("option"):
+            terms.append({"term_id": o.get("value") or "", "name": _clean(o.get_text(" ")),
+                          "selected": o.has_attr("selected")})
+    table = None
+    for t in soup.find_all("table"):
+        th = t.find("th")
+        if th and _clean(th.get_text()) == "Paràmetres":
+            table = t
+            break
+    if table is None:
+        raise ValueError("indicators table not found")
+    period = _clean(table.find_all("th")[1].get_text(" ")) if len(table.find_all("th")) > 1 else ""
+    sections, current = [], None
+    for tr in table.find("tbody").find_all("tr", recursive=False):
+        tds = tr.find_all("td", recursive=False)
+        if len(tds) == 1 and "table-body-separator" in (tds[0].get("class") or []):
+            current = {"section": _clean(tds[0].get_text(" ")), "indicators": []}
+            sections.append(current)
+            continue
+        if len(tds) != 2:
+            continue
+        if current is None:
+            current = {"section": "", "indicators": []}
+            sections.append(current)
+        values = _cell_count(tds[1])
+        current["indicators"].append({"name": _clean(tds[0].get_text(" ")), "values": values})
+    return {"period": period, "terms": terms, "sections": sections,
+            "items": [i for s in sections for i in s["indicators"] if i["values"]]}
+
+
+def _section_after(soup, title: str):
+    for h in soup.select("h4.page-subtitle"):
+        if _clean(h.get_text(" ")).startswith(title):
+            return h
+    return None
+
+
+def _table_rows(table) -> list[dict]:
+    trs = table.find_all("tr")
+    headers = [_clean(c.get_text(" ")) for c in trs[0].find_all(["th", "td"])] if trs else []
+    rows = []
+    for tr in trs[1:]:
+        cells = [_clean(c.get_text(" ")) for c in tr.find_all(["th", "td"])]
+        if any(cells):
+            rows.append(dict(zip(headers, cells)))
+    return rows
+
+
+def parse_class_personal_data(html: str) -> dict:
+    """'Dades personals' of a tutor's class: attention-to-diversity measures
+    (PI and the like), medications, authorisations and arranged parent
+    interviews. Each section is a list; a section Clickedu shows as 'No hi ha
+    ...' comes back empty."""
+    soup = _soup(html)
+    out = {}
+    for key, title in (("diversity_measures", "Mesures d'atenció a la diversitat"),
+                       ("medications", "Medicacions"),
+                       ("authorisations", "Autoritzacions"),
+                       ("interviews", "Entrevistes")):
+        h = _section_after(soup, title)
+        rows: list[dict] = []
+        if h is not None:
+            for sib in h.find_all_next():
+                if sib.name == "h4" and "page-subtitle" in (sib.get("class") or []):
+                    break
+                if sib.name == "table":
+                    rows = [r for r in _table_rows(sib)
+                            if not next(iter(r.values()), "").startswith("Totals")]
+                    break
+        out[key] = rows
+    out["sections_found"] = [k for k, t in (("diversity_measures", "Mesures"), ("medications", "Medicacions"),
+                                            ("authorisations", "Autoritzacions"), ("interviews", "Entrevistes"))
+                             if _section_after(soup, t) is not None]
+    if not out["sections_found"]:
+        raise ValueError("no known section found on the page")
+    out["items"] = out["diversity_measures"] + out["medications"] + out["authorisations"] + out["interviews"]
+    return out
+
+
+def parse_class_notes(html: str) -> dict:
+    """'Anotacions' of a tutor's class: the general notes teachers leave for the
+    group (title, date, teacher, subject, session, text) and the notes about
+    single students."""
+    soup = _soup(html)
+    notes = []
+    for well in soup.select("div.well"):
+        title_el = well.select_one(".pull-left")
+        body = well.find("div", id=re.compile(r"^Note\d+$"))
+        if not title_el or body is None:
+            continue
+        meta, text = {}, []
+        for d in body.find_all("div", recursive=False):
+            t = _clean(d.get_text(" "))
+            m = re.match(r"(Data|Professor|Matèria|Sessió):\s*(.*)", t)
+            if m:
+                meta[m.group(1)] = m.group(2)
+            elif t:
+                text.append(t)
+        if not text:
+            rest = body.get_text("\n")
+            for k in ("Data", "Professor", "Matèria", "Sessió"):
+                rest = re.sub(rf"{k}:[^\n]*", "", rest)
+            text = [_clean(rest)] if _clean(rest) else []
+        notes.append({
+            "note_id": body["id"][4:],
+            "title": _clean(title_el.get_text(" ")),
+            "date": meta.get("Data"), "teacher": meta.get("Professor"),
+            "subject": meta.get("Matèria"), "session": meta.get("Sessió"),
+            "text": " ".join(text),
+        })
+    student_head = _section_after(soup, "Anotacions a alumnes")
+    if _section_after(soup, "Anotacions generals") is None and student_head is None:
+        raise ValueError("notes sections not found")
+    return {"entries": notes}
+
+
+def parse_grid_items(html: str) -> dict:
+    """'Notes dels ítems avaluatius' results of a tutor's class: per student,
+    per subject and term, every evaluation item with its grade. Top-level items
+    (sections, or items with no section) carry is_section. Subjects with no
+    items in that term are left out."""
+    soup = _soup(html)
+    subjects = {}
+    sel = soup.find("select", attrs={"name": "assignatures[]"})
+    if sel:
+        subjects = {o.get("value"): _clean(o.get_text(" ")) for o in sel.find_all("option")}
+    terms = {}
+    tsel = soup.find("select", attrs={"name": "avaluacions[]"})
+    if tsel:
+        terms = {o.get("value"): _clean(o.get_text(" ")) for o in tsel.find_all("option")}
+    students = []
+    for anchor in soup.find_all("a", id=re.compile(r"^student_\d+$")):
+        alu = anchor["id"].split("_")[1]
+        panel = anchor.find_next("div", class_="panel")
+        name_el = panel.select_one(".panel-heading .Gran") if panel else None
+        rec = {"alu_id": alu, "name": _clean(name_el.get_text(" ")) if name_el else "", "subjects": []}
+        for pane in soup.find_all("div", id=re.compile(rf"^eval_\d+_\d+_{alu}$")):
+            _, sid, trm, _ = pane["id"].split("_")
+            items = []
+            table = pane.find("table")
+            if table:
+                for tr in table.find("tbody").find_all("tr"):
+                    tds = tr.find_all("td")
+                    if len(tds) < 2:
+                        continue
+                    grade = _clean(tds[1].get_text(" "))
+                    item = {"item_id": (tr.get("id") or "").replace("item_", ""),
+                            "name": _clean(tds[0].get_text(" ")), "grade": grade or None}
+                    if "negreta" in (tds[0].get("class") or []):
+                        item["is_section"] = True
+                    items.append(item)
+            if not items:  # subject without items in that term, or the student is not in it
+                continue
+            rec["subjects"].append({
+                "subject_id": sid, "subject": subjects.get(sid, ""),
+                "term_id": trm, "term": terms.get(trm, ""),
+                "items": items,
+            })
+        students.append(rec)
+    return {"students": students}
+
+
+def grid_items_options(html: str) -> dict:
+    """The selectable students, terms and subjects of the grade-grid search form."""
+    soup = _soup(html)
+    def opts(name):
+        s = soup.find("select", attrs={"name": name})
+        return [{"id": o.get("value"), "name": _clean(o.get_text(" "))} for o in s.find_all("option")] if s else []
+    return {"students": opts("alumnes[]"), "terms": opts("avaluacions[]"), "subjects": opts("assignatures[]")}
+
+
+def parse_evaluation_phrases(html: str) -> dict:
+    """'Frases d'avaluació': the teacher's own phrases for evaluation remarks
+    (order, use and text). The page's 'Obtenir frases de' selector copies a
+    colleague's phrases the moment one is picked, so it is not exposed."""
+    soup = _soup(html)
+    phrases = []
+    header_row = None
+    for t in soup.find_all("table"):
+        ths = [_clean(th.get_text(" ")) for th in t.find_all("th")]
+        if "Frase" in ths:
+            header_row = ths
+            for tr in t.find_all("tr")[1:]:
+                cells = [_clean(c.get_text(" ")) for c in tr.find_all("td")]
+                if any(cells):
+                    row = dict(zip(ths, cells))
+                    phrases.append({"order": row.get("Ordre"), "use": row.get("Ús"),
+                                    "phrase": row.get("Frase")})
+            break
+    if header_row is None and "frases_avaluacio.php" not in html:
+        raise ValueError("phrases page not recognised")
+    return {"phrases": phrases, "items": phrases}

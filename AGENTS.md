@@ -128,6 +128,19 @@ and its scripts (`jquery_actions.js`, `jquery_calculation.js`,
   not 1, the re-read showed the new value, and a
   before/after diff of the whole GetGrades list changed only that one cell.
 
+The tutor pages of a class ("La meva classe", `go/Index.php?ctr=Classes/<View>&do=Index&id=<class_id>`)
+are plain reads: `Indicators` (POST `aval` = term id narrows it), `PersonalData`,
+`Notes` and `GridItems`. `GridItems` is a search form: POST `alumnes[]`,
+`avaluacions[]`, `assignatures[]`, `markType=1`, `showAll=1`; a subject id that
+is not in the group makes Clickedu answer its full-page "error inesperat"
+screen, so `get_class_grades` validates every id against the form first.
+Those full-page error screens (`.TitleMsg` + `.TextMsg`, "Vaja! Ha ocorregut un
+error inesperat", "Llamp de rellamp!") come back with status 200; `_read`
+reports them as errors through `parse.unexpected_error_page`. On the "Frases
+d'avaluació" page, picking a colleague in "Obtenir frases de" copies their
+phrases at once (`academic_frases.php?accio=copiar`), so that selector is never
+read or driven.
+
 ## Skills
 
 Each skill is a directory under `skills/` with a `SKILL.md`. Conventions:

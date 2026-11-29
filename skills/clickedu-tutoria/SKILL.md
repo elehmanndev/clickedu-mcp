@@ -1,12 +1,17 @@
 ---
 name: clickedu-tutoria
-allowed-tools: [mcp__clickedu__get_subjects_and_rosters, mcp__clickedu__get_monthly_attendance, mcp__clickedu__get_class_behaviour]
+allowed-tools: [mcp__clickedu__get_subjects_and_rosters, mcp__clickedu__get_monthly_attendance, mcp__clickedu__get_class_behaviour, mcp__clickedu__get_class_indicators, mcp__clickedu__get_class_grades, mcp__clickedu__get_class_notes, mcp__clickedu__get_class_personal_data]
 description: >-
   Resum de tutoria d'un grup a Clickedu: faltes i retards acumulats per mes o de
   tot el curs, i el registre de comportament. Usa-la quan el profe digui "resum
   mensual acumulat", "resumen de faltas/retrasos", "quants retards porta el
   grup", "acumulat del curs", "qui passa de 5 retards", "incidències del grup /
-  conductes de la classe", "informe de tutoria".
+  conductes de la classe", "informe de tutoria", "indicadors de la classe",
+  "com van les notes del grup", "notes de totes les matèries", "quantes
+  suspeses porta", "notas de mi tutoría", "anotacions de la classe", "feina que
+  van deixar", "qui té PI", "mesures de diversitat", "medicacions",
+  "autoritzacions", "entrevistes concertades", "preparar la junta / sessió
+  d'avaluació".
 ---
 
 # Resum de tutoria (només lectura)
@@ -38,3 +43,39 @@ pàgina s'ha llegit i no hi ha res registrat.
 
 Per l'historial dia a dia d'un sol alumne (dates exactes de cada falta, retard,
 deures i observacions) usa `clickedu-alumne`.
+
+## Indicadors del grup
+
+`get_class_indicators(class_id, term_id)`: quantes vegades s'ha marcat cada
+paràmetre de control de l'aula al grup (comportament, treball, lectura...),
+deures fets i no fets (amb %), i faltes i retards del grup. `term_id` (dels
+`terms` de la resposta) el limita a una avaluació; sense, tot el curs.
+
+## Notes de totes les matèries
+
+`get_class_grades(class_id, term_ids, student_ids, subject_ids)` és la vista de
+tutor: la nota de cada ítem avaluatiu de **totes** les matèries, per alumne.
+Per una sola matèria en detall (pesos, notes finals) usa `get_evaluation`.
+
+- Sense filtres: tot el grup, totes les matèries, l'avaluació que Clickedu
+  preselecciona. És una resposta gran: per preparar la junta, demana-la per
+  avaluació i, si cal, alumne per alumne.
+- Els ids vàlids tornen a `options`. Un id que no és del grup dona error, no una
+  llista buida.
+- `is_section: true` marca els ítems de primer nivell (apartats o ítems sense
+  apartat). Una nota buida (`grade: null`) vol dir que no està posada.
+- No calculis mitjanes ni suspeses si el profe no t'ho demana, i digues sempre
+  de quina avaluació són les notes.
+
+## Anotacions del grup
+
+`get_class_notes(class_id)`: les anotacions generals que els professors han
+deixat al grup (títol, data, professor, matèria, sessió i text), per exemple la
+feina per a una sessió de guàrdia.
+
+## Dades personals del grup
+
+`get_class_personal_data(class_id)`: mesures d'atenció a la diversitat (PI,
+adaptacions...), medicacions, autoritzacions i entrevistes concertades. Són
+dades sensibles: respon només el que el profe pregunta i no les copiïs a cap
+altre lloc.
