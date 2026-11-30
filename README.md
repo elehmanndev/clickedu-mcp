@@ -226,6 +226,7 @@ pick them up from the repo.
 | `clickedu-justificar` | justifica les faltes de · justificar en bloc · justificar faltas | one tutored student's absences/lates in a date range (preview → confirm) |
 | `clickedu-deures` | no ha fet els deures · falta de deberes · marca deures | one student's homework for a session (preview → confirm) |
 | `clickedu-tutoria` | resum mensual acumulat · indicadors de la classe · notes de totes les matèries · qui té PI · anotacions del grup | tutor group: monthly A/AJ/R/RJ, behaviour, indicators, cross-subject grades, notes and personal data (read-only) |
+| `clickedu-resum-avaluacio-tutoria` | resum avaluació tutoria · resum de la 1a avaluació · quantes suspeses porta · preparar la junta | tutor group: every subject's final grade per student for one term, failed counts, per-subject averages and % insufficient (read-only) |
 | `clickedu-alumne` | seguiment de l'alumne · dia a dia · quines faltes té · ha fet els deures | one student's day-by-day log (read-only) |
 | `clickedu-avaluacio` | les notes de · posa-li un 7 a · ponle un 7 en · notas de la 1ª evaluación | sections, activities, weights and grades; one grade or one student's recalculation at a time (preview → confirm) |
 | `clickedu-columnes` | afegeix una columna · canvia el percentatge · esborra la columna · añade una columna · cambia el peso | create, rename, reweight or delete one evaluation column at a time (preview → confirm); deleting also deletes its grades |
