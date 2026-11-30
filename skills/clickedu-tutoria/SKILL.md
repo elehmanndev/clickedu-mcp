@@ -1,13 +1,15 @@
 ---
 name: clickedu-tutoria
-allowed-tools: [mcp__clickedu__get_subjects_and_rosters, mcp__clickedu__get_monthly_attendance, mcp__clickedu__get_class_behaviour, mcp__clickedu__get_class_indicators, mcp__clickedu__get_class_grades, mcp__clickedu__get_class_notes, mcp__clickedu__get_class_personal_data]
+allowed-tools: [mcp__clickedu__get_subjects_and_rosters, mcp__clickedu__get_monthly_attendance, mcp__clickedu__get_class_behaviour, mcp__clickedu__get_class_indicators, mcp__clickedu__get_class_grades, mcp__clickedu__get_class_term_summary, mcp__clickedu__get_class_notes, mcp__clickedu__get_class_personal_data]
 description: >-
   Resum de tutoria d'un grup a Clickedu: faltes i retards acumulats per mes o de
   tot el curs, i el registre de comportament. Usa-la quan el profe digui "resum
   mensual acumulat", "resumen de faltas/retrasos", "quants retards porta el
   grup", "acumulat del curs", "qui passa de 5 retards", "incidències del grup /
   conductes de la classe", "informe de tutoria", "indicadors de la classe",
-  "com van les notes del grup", "notes de totes les matèries", "quantes
+  "com van les notes del grup", "notes de totes les matèries", "resum de
+  l'avaluació", "notes finals de la 1a avaluació", "resumen de la evaluación",
+  "notas finales del trimestre", "quantes
   suspeses porta", "notas de mi tutoría", "anotacions de la classe", "feina que
   van deixar", "qui té PI", "mesures de diversitat", "medicacions",
   "autoritzacions", "entrevistes concertades", "preparar la junta / sessió
@@ -66,6 +68,28 @@ Per una sola matèria en detall (pesos, notes finals) usa `get_evaluation`.
   apartat). Una nota buida (`grade: null`) vol dir que no està posada.
 - No calculis mitjanes ni suspeses si el profe no t'ho demana, i digues sempre
   de quina avaluació són les notes.
+
+## Resum de l'avaluació (notes finals de totes les matèries)
+
+`get_class_term_summary(class_id, term_id)` és el «Resum de l'avaluació» de
+Clickedu (Matèries > Avaluacions > totes les matèries > seleccionar totes >
+resum: veure). És la vista per preparar la junta:
+
+- Per alumne, la nota final de cada matèria (`grade`) i el literal (`literal`:
+  AE, AN, AS, NA...), amb `failed: true` on Clickedu la marca com a suspesa.
+  Les matèries que l'alumne no cursa no hi surten. Una nota buida vol dir que la
+  matèria encara no l'ha posada.
+- `totals` per alumne són els comptadors de Clickedu: `Tot.` (matèries),
+  `N.Ap.` (aprovades), `N.Su.` (suspeses), `N.NA.` (sense nota), `Mit`
+  (mitjana) i `P. Ins.` (% d'insuficients). Fes-los servir tal qual; no els
+  recalculis.
+- `subject_totals` té, per matèria, alumnes, aprovats, suspesos, sense nota,
+  nota mitjana i % d'insuficients del grup.
+- `term_id` surt de `terms` (1a, 2a, 3a avaluació); sense, la primera.
+- Si una matèria té molts alumnes sense nota, digues-ho: el resum encara no és
+  complet.
+
+Per les notes de cada ítem avaluatiu (no la final), usa `get_class_grades`.
 
 ## Anotacions del grup
 
