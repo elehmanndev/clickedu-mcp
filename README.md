@@ -61,7 +61,7 @@ For Claude Desktop / Cursor, use the same command/args in their MCP config.
 | Grade columns | "afegeix una columna", "canvia el percentatge", "esborra la columna" | `create_evaluation_item`, `update_evaluation_item`, `delete_evaluation_item` |
 | Report card | "observació del butlletí", "amb les meves frases" | `get_evaluation_phrases`, `set_subject_remark` |
 | One student | "dia a dia de", "quines faltes té" | `get_student_daily` |
-| Tutor group | "resum mensual acumulat", "indicadors de la classe", "notes de totes les matèries", "qui té PI", "anotacions del grup" | `get_monthly_attendance`, `get_class_behaviour`, `get_class_indicators`, `get_class_grades`, `get_class_notes`, `get_class_personal_data` |
+| Tutor group | "resum mensual acumulat", "indicadors de la classe", "notes de totes les matèries", "resum de la 1a avaluació", "qui té PI", "anotacions del grup" | `get_monthly_attendance`, `get_class_behaviour`, `get_class_indicators`, `get_class_grades`, `get_class_term_summary`, `get_class_notes`, `get_class_personal_data` |
 | Tutor actions | "anota l'entrevista", "justifica les faltes de" | `add_tutor_conversation`, `justify_absences` |
 | Messages and files | "missatges rebuts", "envia un missatge a la família de", "documents" | `get_inbox`, `get_chat_contacts`, `list_message_recipients`, `send_message`, `get_documents`, `get_files` |
 
@@ -91,6 +91,7 @@ Reads return clean JSON and never change anything.
 | `get_class_behaviour(class_id, date_from, date_to)` | `go/Index.php?ctr=Classes/Behaviour` (incidents and merits) |
 | `get_class_indicators(class_id, term_id)` | `go/Index.php?ctr=Classes/Indicators` (classroom parameters, homework and absences of the group) |
 | `get_class_grades(class_id, term_ids, student_ids, subject_ids)` | `go/Index.php?ctr=Classes/GridItems` (every subject's item grades per student) |
+| `get_class_term_summary(class_id, term_id)` | `assignatures/resum_avaluacio.php` ("Resum de l'avaluació": every student's final grade per subject for one term, with Clickedu's counts) |
 | `get_class_notes(class_id)` | `go/Index.php?ctr=Classes/Notes` (notes teachers left for the group) |
 | `get_class_personal_data(class_id)` | `go/Index.php?ctr=Classes/PersonalData` (diversity measures, medications, authorisations, interviews) |
 | **Messages and files** | |

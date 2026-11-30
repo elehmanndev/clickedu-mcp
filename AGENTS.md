@@ -136,7 +136,18 @@ is not in the group makes Clickedu answer its full-page "error inesperat"
 screen, so `get_class_grades` validates every id against the form first.
 Those full-page error screens (`.TitleMsg` + `.TextMsg`, "Vaja! Ha ocorregut un
 error inesperat", "Llamp de rellamp!") come back with status 200; `_read`
-reports them as errors through `parse.unexpected_error_page`. On the "Frases
+reports them as errors through `parse.unexpected_error_page`. The "Resum de l'avaluació" of a class (`get_class_term_summary`) is how a tutor
+sees every subject's final grade for a term: on `assignatures/avaluacions.php?c=<class>&t=tot`
+(Matèries > Avaluacions > totes les matèries), `genera_resum_acta(<term>, 0)` in
+`funcions_assignatures.js` posts `frm_avaluacions` to `resum_avaluacio.php` with
+`aval=<term>` and the subject checkboxes `cgap_av_<cgap>_<term>` ticked (what
+"seleccionar totes" does). It is a report; the same page's other buttons
+(preacta, escriure acta, tancar, bloquejar, esborrar acta) post to
+`acta_avaluacio.php` and change things, so they are never called. In
+`TaulaResumAvaluacio` each subject is a `TDNumeric` + `TDLiteral` pair; `nc` is
+"No cursa" and a failed final grade has the `fonsRosa` class, which matched
+Clickedu's own N.Su. count for every student when validated on 2026-11-30.
+On the "Frases
 d'avaluació" page, picking a colleague in "Obtenir frases de" copies their
 phrases at once (`academic_frases.php?accio=copiar`), so that selector is never
 read or driven.

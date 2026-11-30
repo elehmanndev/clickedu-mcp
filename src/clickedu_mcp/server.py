@@ -387,6 +387,45 @@ def get_class_grades(class_id: str, term_ids: list[str] | None = None,
     return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
 
 @mcp.tool()
+def get_class_term_summary(class_id: str, term_id: str = "") -> str:
+    """'Resum de l'avaluació' of a class you tutor: every student's final grade
+    in every subject for one term, as Clickedu shows it in Matèries >
+    Avaluacions > totes les matèries > seleccionar totes > resum: veure.
+
+    Per student: grade and literal (AE, AN, AS, NA...) per subject code,
+    failed=True where Clickedu marks a failed final grade, and Clickedu's own
+    counts (Tot., N.Ap., N.Su., N.NA., Mit, P. Ins.). Subjects a student does not
+    take are left out. subject_totals has the group's per-subject counts,
+    averages and % insufficient. term_id from the answer's terms (omit for the
+    first term). Read-only: it opens the summary, it never edits a grade."""
+    cid = _class_id(class_id)
+    trm = str(term_id).strip()
+    if not cid or (trm and not trm.isdigit()):
+        return _err("class_id and term_id must be numeric.")
+    path = f"assignatures/avaluacions.php?c={cid}&t=tot"
+    try:
+        page = _s().get(path)
+    except LoginError as e:
+        return _ok({"status": "error", "error": f"login: {e}"})
+    err = parse.page_error(page) or parse.unexpected_error_page(page)
+    if err:
+        return _ok({"status": "error", "error": f"Clickedu said: {err}", "page": path})
+    form = parse.term_summary_form(page)
+    terms = form["terms"]
+    if not form["hidden"] or not terms:
+        return _ok({"status": "error", "error": "no evaluations form for this class", "page": path})
+    trm = trm or terms[0]["id"]
+    if trm not in {t["id"] for t in terms}:
+        return _ok({"status": "error", "error": f"term_id {trm} not in this class", "terms": terms})
+    boxes = [b for b in form["checkboxes"] if b.endswith(f"_{trm}")]
+    data = [(k, trm if k == "aval" else v) for k, v in form["hidden"]] + [(b, "1") for b in boxes]
+    out = json.loads(_read("assignatures/resum_avaluacio.php", parse.parse_term_summary, post=data))
+    if out.get("status") != "error":
+        out["terms"] = terms
+        out["term_read"] = next(t for t in terms if t["id"] == trm)
+    return json.dumps(out, ensure_ascii=False, separators=(",", ":"))
+
+@mcp.tool()
 def get_evaluation_phrases() -> str:
     """Your own 'Frases d'avaluació': the phrases you saved for evaluation and
     report-card remarks (order, use, text). Use them to write remarks in your

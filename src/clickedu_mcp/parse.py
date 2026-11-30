@@ -1243,3 +1243,94 @@ def parse_evaluation_phrases(html: str) -> dict:
     if header_row is None and "frases_avaluacio.php" not in html:
         raise ValueError("phrases page not recognised")
     return {"phrases": phrases, "items": phrases}
+
+
+def term_summary_form(html: str) -> dict:
+    """The 'Avaluacions' page of a class with all subjects (avaluacions.php?c=<class>&t=tot):
+    the hidden fields of frm_avaluacions, the subject checkbox names per term, and
+    the term ids and names (prèvia, 1a, 2a, 3a, final)."""
+    soup = _soup(html)
+    form = soup.find("form", attrs={"name": "frm_avaluacions"})
+    if not form:
+        return {"hidden": [], "checkboxes": [], "terms": []}
+    hidden = [(i["name"], i.get("value", "")) for i in form.find_all("input", type="hidden") if i.get("name")]
+    boxes = [i["name"] for i in form.find_all("input", type="checkbox")
+             if (i.get("name") or "").startswith("cgap_av_")]
+    terms = []
+    for i in form.find_all("input", attrs={"name": re.compile(r"^id_avaluacio_\d+$")}):
+        terms.append({"id": i.get("value", "")})
+    head = None
+    for t in soup.find_all("table"):
+        tr = t.find("tr")
+        cells = [_clean(c.get_text(" ")) for c in tr.find_all(["td", "th"])] if tr else []
+        if cells and cells[0] == "Matèria":
+            head = cells
+    names = [c for c in (head or [])[1:] if not c.startswith("Prèvia") and not c.startswith("Avaluació final")]
+    for t, name in zip(terms, names):
+        t["name"] = name
+    return {"hidden": hidden, "checkboxes": boxes, "terms": terms}
+
+
+def parse_term_summary(html: str) -> dict:
+    """'Resum de l'avaluació' of a class (resum_avaluacio.php): every student's
+    final grade in every subject for one term, with Clickedu's own counts.
+
+    Each subject cell is a pair: the numeric grade (TDNumeric) and its literal
+    (TDLiteral: AE, AN, AS, NA, CO...). 'nc' means the student does not take the
+    subject. A failed final grade is flagged by Clickedu with the fonsRosa
+    background, which is read as failed=True. The bottom rows are the group's
+    per-subject totals (failed, not graded, average, % insufficient)."""
+    soup = _soup(html)
+    table = soup.find("table", id="TaulaResumAvaluacio")
+    if not table:
+        return {"subjects": [], "students": [], "subject_totals": {}}
+    rows = table.find_all("tr")
+    header = [_clean(th.get_text(" ")) for th in rows[0].find_all("th")]
+    try:
+        first, last = 2, header.index("Tot.")
+    except ValueError:
+        return {"subjects": [], "students": [], "subject_totals": {}}
+    codes = header[first:last]
+    stat_keys = header[last:]
+    legend = {}
+    leg = soup.find(string=re.compile(r"^\s*Llegenda\s*$"))
+    if leg:
+        parts = [p for p in (_clean(x) for x in leg.find_parent("div").parent.stripped_strings) if p and p != "*"]
+        for a, b in zip(parts, parts[1:]):
+            if a.endswith(":") and a[:-1] in codes:
+                legend[a[:-1]] = b
+    subjects = [{"code": c, "name": legend.get(c, "")} for c in codes]
+    students, totals = [], {}
+    for tr in rows[1:]:
+        tds = tr.find_all("td")
+        link = tr.find("a", id=re.compile(r"^TDAlumne_\d+$"))
+        nums = tr.select("td.TDNumeric")
+        if link:
+            grades = {}
+            for code, cell in zip(codes, nums):
+                val = _clean(cell.get_text(" "))
+                if val == "nc":
+                    continue
+                lit = cell.find_next_sibling("td")
+                literal = _clean(lit.get_text(" ")) if lit and "TDLiteral" in (lit.get("class") or []) else ""
+                g = {"grade": val or None, "literal": literal or None}
+                if "fonsRosa" in (cell.get("class") or []):
+                    g["failed"] = True
+                grades[code] = g
+            rest = [_clean(c.get_text(" ")) for c in tds
+                    if not {"TDNumeric", "TDLiteral"} & set(c.get("class") or [])][2:]
+            students.append({
+                "alu_id": link["id"].split("_")[1],
+                "name": _clean(link.get_text(" ")),
+                "grades": grades,
+                "totals": dict(zip(stat_keys, rest[-len(stat_keys):])) if rest else {},
+            })
+        elif len(tds) > 2:
+            label = _clean(tds[1].get_text(" "))
+            vals = [_clean(c.get_text(" ")) for c in tds[2:2 + len(codes)]]
+            if label:
+                totals[label] = dict(zip(codes, vals))
+    return {"subjects": subjects, "students": students, "subject_totals": totals,
+            "stat_columns": {"Tot.": "total matèries", "N.Ap.": "aprovades", "N.Su.": "suspeses",
+                             "N.NA.": "no avaluades / sense nota", "Mit": "mitjana",
+                             "P. Ins.": "percentatge d'insuficients"}}
