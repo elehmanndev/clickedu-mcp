@@ -1,78 +1,57 @@
 # clickedu-mcp
 
-A local [MCP](https://modelcontextprotocol.io) server that lets a teacher run their
-**Clickedu** daily workflow from an AI assistant (Claude, Codex in the ChatGPT app, Antigravity,
-Gemini CLI, or any MCP client): pass the register, mark homework and observations, read and enter
-grades, write report-card remarks, follow your tutor group, and read your
-schedule, calendar, messages and files. Every write is one action you confirm in
-the moment.
+Un servidor [MCP](https://modelcontextprotocol.io) local para que un docente lleve su
+día a día en **Clickedu** desde un asistente de IA (Claude, ChatGPT, Antigravity,
+Gemini CLI o cualquier cliente MCP): pasar lista, marcar deberes y observaciones,
+consultar y poner notas, escribir los comentarios del boletín, seguir a tu grupo de
+tutoría y consultar tu horario, el calendario, los mensajes y los archivos. Cada
+cambio es una acción que confirmas en el momento.
 
-[Clickedu](https://clickedu.eu) is a school management platform used by many schools,
-each on its own subdomain (`https://yourschool.clickedu.eu`). This talks to **your own
-staff account** over the same two-step login the website uses.
+[Clickedu](https://clickedu.eu) es una plataforma de gestión escolar que usan muchos
+centros, cada uno en su propio subdominio (`https://tucentro.clickedu.eu`). Esto se
+conecta a **tu propia cuenta de docente** con el mismo inicio de sesión en dos pasos
+que usa la web.
 
-It is built to run **on your own machine**. It handles your students' data, so it runs
-locally over stdio and keeps your credentials, pass file and session cookie on your own
-disk. Nothing is sent anywhere except Clickedu itself.
+Está pensado para funcionar **en tu propio ordenador**. Maneja datos de tus alumnos,
+así que funciona en local (stdio) y guarda tus credenciales, el archivo de paso y la
+cookie de sesión en tu disco. No se envía nada a ningún sitio salvo al propio
+Clickedu.
 
-## Ethics and scope
+## Ética y alcance
 
-- Use it only with **your own** account and the access your school already grants you.
-- Every write is **one explicit action you confirm in the moment**. There is no bulk
-  mode, no loop over a class, and no scheduled/autonomous run.
-- Student impersonation (Clickedu's `popup_suplantar_alu`) is **not implemented** and
-  will not be accepted as a contribution.
-- You are responsible for complying with your school's and your country's data rules.
+- Úsalo solo con **tu propia** cuenta y con los permisos que ya te da tu centro.
+- Cada cambio es **una acción explícita que confirmas en el momento**. No hay modo
+  masivo, ni bucles sobre una clase, ni ejecuciones programadas o autónomas.
+- La suplantación de alumnos (`popup_suplantar_alu` de Clickedu) **no está
+  implementada** y no se aceptará como contribución.
+- Eres responsable de cumplir las normas de protección de datos de tu centro y de tu
+  país.
 
-## Instal·lació per a docents (5 minuts)
+## Instalación para docentes (5 minutos)
 
-Funciona amb **Claude** (app d'escriptori o Claude Code), **ChatGPT** (app
-d'escriptori o Codex; la web no) i **Gemini** (Antigravity o Gemini CLI; l'app de Gemini no).
-Abans de començar, tingues a mà l'adreça del Clickedu de l'escola, el teu usuari i
-contrasenya, i l'**arxiu de pas** (el fitxer que puges a Clickedu com a segon pas per
-entrar).
+Funciona con **Claude** (app de escritorio o Claude Code), **ChatGPT** (app de
+escritorio o Codex; la web no) y **Gemini** (Antigravity o Gemini CLI; la app de
+Gemini no). Antes de empezar, ten a mano la dirección del Clickedu de tu centro, tu
+usuario y contraseña, y el **archivo de paso** (el fichero que subes a Clickedu como
+segundo paso para entrar).
 
-**1. Obre el terminal i enganxa una línia.**
+**1. Abre el terminal y pega una línea.**
 
-Mac: obre l'app *Terminal* (Cmd+Espai, escriu "Terminal") i enganxa:
+Mac: abre la app *Terminal* (Cmd+Espacio, escribe "Terminal") y pega:
 
 ```sh
 curl -LsSf https://raw.githubusercontent.com/elehmanndev/clickedu-mcp/main/install.sh | sh
 ```
 
-Windows: obre *PowerShell* (botó Inici, escriu "PowerShell") i enganxa:
+Windows: abre *PowerShell* (botón Inicio, escribe "PowerShell") y pega:
 
 ```powershell
 powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/elehmanndev/clickedu-mcp/main/install.ps1 | iex"
 ```
 
-Et demanarà l'escola, l'usuari, la contrasenya i l'arxiu de pas (arrossega'l a la
-finestra). Comprova que pots entrar i connecta Clickedu a totes les apps d'IA que
-tinguis instal·lades.
-
-**2. Tanca del tot l'app d'IA i torna-la a obrir.**
-
-**3. Enganxa aquest missatge a l'assistent:**
-
-```text
-Comprova que tens connectat Clickedu: digues-me quines classes tinc avui i explica'm en poques línies què et puc demanar. Recorda que qualsevol canvi a Clickedu me l'has d'ensenyar abans i no el pots fer sense que jo t'ho confirmi.
-```
-
-Per actualitzar, torna a executar la mateixa línia del pas 1. Si canvies la
-contrasenya de Clickedu, executa `clickedu-mcp setup` al terminal.
-
-<details>
-<summary><b>Instalación para docentes (castellano)</b></summary>
-
-Funciona con **Claude** (app de escritorio o Claude Code), **ChatGPT** (app
-de escritorio o Codex; la web no) y **Gemini** (Antigravity o Gemini CLI; la app de Gemini no).
-Ten a mano la dirección del Clickedu del centro, tu usuario y contraseña, y el
-**archivo de paso** (el fichero que subes a Clickedu como segundo paso para entrar).
-
-**1. Abre el terminal y pega una línea.** Mac: app *Terminal*. Windows: *PowerShell*.
-Usa la misma línea de arriba según tu sistema. Te pedirá el centro, el usuario, la
-contraseña y el archivo de paso (arrástralo a la ventana), comprobará que puedes entrar
-y conectará Clickedu a las apps de IA que tengas instaladas.
+Te pedirá el idioma, el centro, el usuario, la contraseña y el archivo de paso
+(arrástralo a la ventana). Comprobará que puedes entrar y conectará Clickedu a todas
+las apps de IA que tengas instaladas.
 
 **2. Cierra del todo la app de IA y vuelve a abrirla.**
 
@@ -82,198 +61,213 @@ y conectará Clickedu a las apps de IA que tengas instaladas.
 Comprueba que tienes conectado Clickedu: dime qué clases tengo hoy y explícame en pocas líneas qué te puedo pedir. Recuerda que cualquier cambio en Clickedu me lo tienes que enseñar antes y no puedes hacerlo sin que yo te lo confirme.
 ```
 
-Para actualizar, vuelve a ejecutar la misma línea del paso 1. Si cambias la contraseña
-de Clickedu, ejecuta `clickedu-mcp setup` en el terminal.
+Si prefieres hablarle en catalán:
 
-</details>
+```text
+Comprova que tens connectat Clickedu: digues-me quines classes tinc avui i explica'm en poques línies què et puc demanar. Recorda que qualsevol canvi a Clickedu me l'has d'ensenyar abans i no el pots fer sense que jo t'ho confirmi.
+```
 
-### What the installer does
+Para actualizar, vuelve a ejecutar la misma línea del paso 1. Si cambias la
+contraseña de Clickedu, ejecuta `clickedu-mcp setup` en el terminal.
 
-`install.sh` / `install.ps1` install [uv](https://docs.astral.sh/uv/) if it is
-missing, install `clickedu-mcp` as a uv tool straight from the GitHub archive (no git
-needed, Python 3.14 is fetched by uv), and run `clickedu-mcp setup`. Setup stores the
-login under `~/.clickedu-mcp/` (permissions 600), tests it, and then runs
-`clickedu-mcp connect`, which adds a `clickedu` server, launched by its absolute path
-because desktop apps do not see the terminal's PATH, to every app it finds:
+### Qué hace el instalador
 
-| App | MCP config | Skills copied to |
+`install.sh` / `install.ps1` instalan [uv](https://docs.astral.sh/uv/) si no está,
+instalan `clickedu-mcp` como herramienta de uv directamente desde el archivo de
+GitHub (no hace falta git; uv descarga Python 3.14) y ejecutan `clickedu-mcp setup`.
+El setup guarda el inicio de sesión en `~/.clickedu-mcp/` (permisos 600), lo prueba y
+después ejecuta `clickedu-mcp connect`, que añade un servidor `clickedu` a cada app
+que encuentra. Lo lanza con su ruta absoluta, porque las apps de escritorio no ven el
+PATH del terminal.
+
+| App | Configuración MCP | Skills copiadas a |
 | --- | --- | --- |
-| Claude Desktop | `claude_desktop_config.json` | (uses the server's built-in instructions) |
+| Claude Desktop | `claude_desktop_config.json` | (usa las instrucciones integradas del servidor) |
 | Claude Code | `claude mcp add --scope user` | `~/.claude/skills/` |
-| Codex (ChatGPT desktop app, CLI, IDE) | `~/.codex/config.toml` | `~/.agents/skills/` |
+| Codex (app de escritorio de ChatGPT, CLI, IDE) | `~/.codex/config.toml` | `~/.agents/skills/` |
 | Antigravity (app, CLI, IDE) | `~/.gemini/config/mcp_config.json` | `~/.gemini/config/skills/` |
 | Gemini CLI | `~/.gemini/settings.json` | `~/.agents/skills/` |
 
-Every file it edits is backed up as `<file>.bak` first, and a file it cannot parse is
-left untouched. Run `clickedu-mcp connect` again after installing a new app. To remove
-it: `uv tool uninstall clickedu-mcp`, delete `~/.clickedu-mcp/`, the `clickedu` entry
-in each app and the `clickedu-*` skill folders.
+Antes de editar un archivo guarda una copia `<archivo>.bak`, y si no puede leer un
+archivo no lo toca. Si instalas otra app después, vuelve a ejecutar
+`clickedu-mcp connect`. Para desinstalarlo: `uv tool uninstall clickedu-mcp`, borra
+`~/.clickedu-mcp/`, la entrada `clickedu` de cada app y las carpetas de skills
+`clickedu-*`.
 
-> The ChatGPT desktop app works (it is detected even if never opened, and reads the
-> same `~/.codex/config.toml` as Codex). The ChatGPT and Gemini websites, and the
-> Gemini desktop app, cannot start a program on your computer, so they cannot use
-> this; for Gemini use Antigravity, Google's desktop app that can.
+> La app de escritorio de ChatGPT funciona: se detecta aunque no la hayas abierto
+> nunca y lee el mismo `~/.codex/config.toml` que Codex. Las webs de ChatGPT y de
+> Gemini, y la app de escritorio de Gemini, no pueden arrancar un programa en tu
+> ordenador, así que no pueden usar esto. Para Gemini, usa Antigravity, la app de
+> escritorio de Google que sí puede.
 
-## What it does
+## Qué puede hacer
 
-| Task | You can ask | Tools |
+| Tarea | Puedes pedirle | Herramientas |
 | --- | --- | --- |
-| Your day | "què tinc avui", "el meu horari", "calendari de la setmana" | `get_schedule`, `get_calendar`, `get_session_detail` |
-| Classes and students | "les meves classes", "llista de 4t D" | `get_subjects_and_rosters`, `get_roster` |
-| Register | "passar llista", "marca falta a", "ha arribat tard" | `get_attendance`, `mark_attendance` |
-| During a session | "no ha fet els deures", "posa-li una observació i avisa la família" | `get_session_notes`, `mark_homework`, `add_observation` |
-| Grades | "les notes de la 1a avaluació", "posa-li un 7", "recalcula la nota final" | `get_evaluation`, `set_grade`, `calculate_grades` |
-| Grade columns | "afegeix una columna", "canvia el percentatge", "esborra la columna" | `create_evaluation_item`, `update_evaluation_item`, `delete_evaluation_item` |
-| Report card | "observació del butlletí", "amb les meves frases" | `get_evaluation_phrases`, `set_subject_remark` |
-| One student | "dia a dia de", "quines faltes té" | `get_student_daily` |
-| Tutor group | "resum mensual acumulat", "indicadors de la classe", "notes de totes les matèries", "resum de la 1a avaluació", "qui té PI", "anotacions del grup" | `get_monthly_attendance`, `get_class_behaviour`, `get_class_indicators`, `get_class_grades`, `get_class_term_summary`, `get_class_notes`, `get_class_personal_data` |
-| Tutor actions | "anota l'entrevista", "justifica les faltes de" | `add_tutor_conversation`, `justify_absences` |
-| Messages and files | "missatges rebuts", "envia un missatge a la família de", "documents" | `get_inbox`, `get_chat_contacts`, `list_message_recipients`, `send_message`, `get_documents`, `get_files` |
+| Tu día | "qué tengo hoy", "mi horario", "el calendario de la semana" | `get_schedule`, `get_calendar`, `get_session_detail` |
+| Clases y alumnos | "mis clases", "la lista de 4º D" | `get_subjects_and_rosters`, `get_roster` |
+| Pasar lista | "pasar lista", "pon falta a", "ha llegado tarde" | `get_attendance`, `mark_attendance` |
+| Durante la sesión | "no ha hecho los deberes", "ponle una observación y avisa a la familia" | `get_session_notes`, `mark_homework`, `add_observation` |
+| Notas | "las notas de la 1ª evaluación", "ponle un 7", "recalcula la nota final" | `get_evaluation`, `set_grade`, `calculate_grades` |
+| Columnas de notas | "añade una columna", "cambia el porcentaje", "borra la columna" | `create_evaluation_item`, `update_evaluation_item`, `delete_evaluation_item` |
+| Boletín | "comentario del boletín", "con mis frases" | `get_evaluation_phrases`, `set_subject_remark` |
+| Un alumno | "el día a día de", "qué faltas tiene" | `get_student_daily` |
+| Grupo de tutoría | "resumen mensual acumulado", "indicadores de la clase", "notas de todas las materias", "resumen de la 1ª evaluación", "quién tiene PI", "anotaciones del grupo" | `get_monthly_attendance`, `get_class_behaviour`, `get_class_indicators`, `get_class_grades`, `get_class_term_summary`, `get_class_notes`, `get_class_personal_data` |
+| Acciones de tutor | "anota la entrevista", "justifica las faltas de" | `add_tutor_conversation`, `justify_absences` |
+| Mensajes y archivos | "mensajes recibidos", "envía un mensaje a la familia de", "documentos" | `get_inbox`, `get_chat_contacts`, `list_message_recipients`, `send_message`, `get_documents`, `get_files` |
 
-## Tools
+## Herramientas
 
-### Read
+### Lectura
 
-Reads return clean JSON and never change anything.
+Las lecturas devuelven JSON limpio y nunca cambian nada.
 
-| Tool | Clickedu page |
+| Herramienta | Página de Clickedu |
 | --- | --- |
-| **Your day** | |
+| **Tu día** | |
 | `get_schedule` | `assignatures/el_meu_horari.php` |
-| `get_calendar` | `calendari/index.php` (events with their dates) |
+| `get_calendar` | `calendari/index.php` (eventos con sus fechas) |
 | `get_session_detail(assig, sessio)` | `assignatures/sessio.php` |
-| **Classes and register** | |
+| **Clases y asistencia** | |
 | `get_subjects_and_rosters` | `go/Index.php?ctr=Subjects/Subjects` |
 | `get_roster(class_id)` | `go/Index.php?ctr=Classes/Students&id=` |
-| `get_attendance(cgap, sessio, n)` | `assistencia/index.php` (current state) |
-| `get_session_notes(cgap, sessio)` | `assistencia/index.php` (homework, observation and other per-student views of a session) |
-| **Grades** | |
-| `get_evaluation(subject_id, term_id)` | `go/Index.php?ctr=Evaluate/EvaluateTermly` (sections, activities, weights, grades) |
-| `get_evaluation_phrases()` | `assignatures/frases_avaluacio.php` (your own phrases for remarks) |
-| **Students and tutor group** | |
-| `get_student_daily(alu_id, class_id, date_from, date_to)` | student file "Dia a dia" (each absence, late, homework, observation by date) |
-| `get_monthly_attendance(class_id, months)` | `go/Index.php?ctr=Classes/Attendance&do=MonthlyAccumulated` (A / AJ / R / RJ per student and month) |
-| `get_class_behaviour(class_id, date_from, date_to)` | `go/Index.php?ctr=Classes/Behaviour` (incidents and merits) |
-| `get_class_indicators(class_id, term_id)` | `go/Index.php?ctr=Classes/Indicators` (classroom parameters, homework and absences of the group) |
-| `get_class_grades(class_id, term_ids, student_ids, subject_ids)` | `go/Index.php?ctr=Classes/GridItems` (every subject's item grades per student) |
-| `get_class_term_summary(class_id, term_id)` | `assignatures/resum_avaluacio.php` ("Resum de l'avaluació": every student's final grade per subject for one term, with Clickedu's counts) |
-| `get_class_notes(class_id)` | `go/Index.php?ctr=Classes/Notes` (notes teachers left for the group) |
-| `get_class_personal_data(class_id)` | `go/Index.php?ctr=Classes/PersonalData` (diversity measures, medications, authorisations, interviews) |
-| **Messages and files** | |
+| `get_attendance(cgap, sessio, n)` | `assistencia/index.php` (estado actual) |
+| `get_session_notes(cgap, sessio)` | `assistencia/index.php` (deberes, observaciones y las demás vistas por alumno de una sesión) |
+| **Notas** | |
+| `get_evaluation(subject_id, term_id)` | `go/Index.php?ctr=Evaluate/EvaluateTermly` (apartados, actividades, pesos y notas) |
+| `get_evaluation_phrases()` | `assignatures/frases_avaluacio.php` (tus frases para los comentarios) |
+| **Alumnos y tutoría** | |
+| `get_student_daily(alu_id, class_id, date_from, date_to)` | ficha del alumno, "Dia a dia" (cada falta, retraso, deberes y observación por fecha) |
+| `get_monthly_attendance(class_id, months)` | `go/Index.php?ctr=Classes/Attendance&do=MonthlyAccumulated` (A / AJ / R / RJ por alumno y mes) |
+| `get_class_behaviour(class_id, date_from, date_to)` | `go/Index.php?ctr=Classes/Behaviour` (incidencias y méritos) |
+| `get_class_indicators(class_id, term_id)` | `go/Index.php?ctr=Classes/Indicators` (parámetros de aula, deberes y faltas del grupo) |
+| `get_class_grades(class_id, term_ids, student_ids, subject_ids)` | `go/Index.php?ctr=Classes/GridItems` (las notas de los ítems de todas las materias por alumno) |
+| `get_class_term_summary(class_id, term_id)` | `assignatures/resum_avaluacio.php` ("Resum de l'avaluació": la nota final de cada alumno en cada materia de una evaluación, con los recuentos de Clickedu) |
+| `get_class_notes(class_id)` | `go/Index.php?ctr=Classes/Notes` (notas que los docentes han dejado al grupo) |
+| `get_class_personal_data(class_id)` | `go/Index.php?ctr=Classes/PersonalData` (medidas de atención a la diversidad, medicación, autorizaciones, entrevistas) |
+| **Mensajes y archivos** | |
 | `get_inbox` | `go/Index.php?ctr=Communication/Communication` |
 | `get_chat_contacts` | `go/Index.php?ctr=Messaging/Chat` |
-| `list_message_recipients(query)` | compose directory |
+| `list_message_recipients(query)` | directorio para redactar |
 | `get_documents` | `go/Index.php?ctr=Documents/DocumentsRegistry&do=Last` |
 | `get_files` | `files/index.php` |
 
-Every read answers with a `status`: `ok` (has data), `empty` (read fine, nothing
-there) or `error` (could not read: login, a Clickedu alert such as "No disposeu de
-permisos", one of Clickedu's full-page error screens, or a parsing problem). An
-error never looks like an empty list.
+Cada lectura responde con un `status`: `ok` (hay datos), `empty` (se ha leído bien y
+no hay nada) o `error` (no se ha podido leer: inicio de sesión, un aviso de Clickedu
+como "No disposeu de permisos", una de las pantallas de error de Clickedu o un
+problema al interpretar la página). Un error nunca parece una lista vacía.
 
-### Write
+### Escritura
 
-Writes are gated: the first call returns a preview, and only a second call with
-`confirm=true` saves. One student, one item, one action at a time. Each write
-re-reads the page afterwards to verify the change.
+Las escrituras tienen un control: la primera llamada devuelve una vista previa y solo
+una segunda llamada con `confirm=true` guarda. Un alumno, un ítem, una acción cada
+vez. Después de guardar, cada escritura vuelve a leer la página para comprobar el
+cambio.
 
-| Tool | Action |
+| Herramienta | Acción |
 | --- | --- |
-| **Register and session** | |
-| `mark_attendance(cgap, sessio, alu_id, status, reason_code, justified, confirm)` | set one student `absent`, `late` or `present` for one session |
-| `mark_homework(cgap, sessio, alu_id, status, note, notify_family, confirm)` | set one student's homework `fets` / `no fets` / `no demanats` for one session |
-| `add_observation(cgap, sessio, alu_id, text, notify_family, confirm)` | write one student's observation for one session; optionally tick "Enviar correu electrònic" (emails the family) |
-| **Grades and report card** | |
-| `set_grade(subject_id, alu_id, item, grade, term_id, confirm)` | set or clear one student's grade for one activity, section or the final grade (Avaluar, Guardar); sections and final are not recalculated |
-| `calculate_grades(subject_id, alu_id, term_id, confirm)` | recalculate one student's section and final grades (the per-student "calcular" button) and save them |
-| `set_subject_remark(subject_id, alu_id, text, kind, block, term_id, confirm)` | write one student's end-of-term subject remark, for the report card (`butlleti`, families read it) or the tutor |
-| `create_evaluation_item(subject_id, name, code, parent, weight, term_id, confirm)` | add one column to the Avaluar page: a section, or an activity inside a section, with an optional weight |
-| `update_evaluation_item(subject_id, item, name, code, weight, term_id, confirm)` | rename one column, change its code or its weight (%) |
-| `delete_evaluation_item(subject_id, item, term_id, confirm)` | delete one column; Clickedu deletes its grades with it, and the preview counts them |
-| **Tutor** | |
-| `add_tutor_conversation(alu_id, title, text, participants, confirm)` | record one interview summary in a tutored student's file (Converses del tutor); participants ticked, never notified |
-| `justify_absences(alu_id, date_from, date_to, keys, include_not_taken, note, confirm)` | justify one tutored student's absences/lates in a date range (Justificar en bloc); optionally also sessions where the register was not taken |
-| **Messages** | |
-| `send_message(recipient_id, subject, body, confirm)` | send one message to one recipient |
+| **Asistencia y sesión** | |
+| `mark_attendance(cgap, sessio, alu_id, status, reason_code, justified, confirm)` | marca a un alumno como `absent`, `late` o `present` en una sesión |
+| `mark_homework(cgap, sessio, alu_id, status, note, notify_family, confirm)` | marca los deberes de un alumno como `fets` / `no fets` / `no demanats` en una sesión |
+| `add_observation(cgap, sessio, alu_id, text, notify_family, confirm)` | escribe la observación de un alumno en una sesión; opcionalmente marca "Enviar correu electrònic" (envía un correo a la familia) |
+| **Notas y boletín** | |
+| `set_grade(subject_id, alu_id, item, grade, term_id, confirm)` | pone o borra la nota de un alumno en una actividad, un apartado o la nota final (Avaluar, Guardar); los apartados y la final no se recalculan |
+| `calculate_grades(subject_id, alu_id, term_id, confirm)` | recalcula las notas de apartado y la final de un alumno (el botón "calcular" por alumno) y las guarda |
+| `set_subject_remark(subject_id, alu_id, text, kind, block, term_id, confirm)` | escribe el comentario de final de evaluación de un alumno, para el boletín (`butlleti`, lo leen las familias) o para el tutor |
+| `create_evaluation_item(subject_id, name, code, parent, weight, term_id, confirm)` | añade una columna a la página Avaluar: un apartado, o una actividad dentro de un apartado, con un peso opcional |
+| `update_evaluation_item(subject_id, item, name, code, weight, term_id, confirm)` | cambia el nombre, el código o el peso (%) de una columna |
+| `delete_evaluation_item(subject_id, item, term_id, confirm)` | borra una columna; Clickedu borra sus notas con ella y la vista previa las cuenta |
+| **Tutoría** | |
+| `add_tutor_conversation(alu_id, title, text, participants, confirm)` | registra el resumen de una entrevista en la ficha de un alumno tutorado (Converses del tutor); los participantes se marcan pero nunca se les avisa |
+| `justify_absences(alu_id, date_from, date_to, keys, include_not_taken, note, confirm)` | justifica las faltas o retrasos de un alumno tutorado en un rango de fechas (Justificar en bloc); opcionalmente también las sesiones en que no se pasó lista |
+| **Mensajes** | |
+| `send_message(recipient_id, subject, body, confirm)` | envía un mensaje a un destinatario |
 
-`mark_attendance` re-reads the whole session form and flips only the one student, so
-no one else's attendance is touched, then re-reads the page to verify the change.
+`mark_attendance` vuelve a leer todo el formulario de la sesión y cambia solo a ese
+alumno, así que no toca la asistencia de nadie más, y después relee la página para
+comprobar el cambio.
 
-## Notes
+## Notas
 
-- Parsers were validated against one school's Clickedu instance. The login flow and
-  page structure are shared across Clickedu, but if a page parses empty on your school,
-  open an issue with the (redacted) HTML and it can be adjusted.
-- `get_inbox` / `get_chat_contacts` may add a `note` when a module is a broadcast hub
-  or a JSON SPA with nothing to show for your account.
-- `get_class_behaviour` was only validated on a class with nothing recorded; filled
-  reports are read generically from their table headers. Report any odd output.
-- Grade writes (`set_grade`, `calculate_grades`, `set_subject_remark`) and the
-  column tools never use "Guardar i tancar matèria", which locks the subject.
-- `get_class_grades` for a whole group over every term is a large answer; ask for
-  one term or one student at a time.
-- Not implemented yet: behaviour incidents and merits, session and group notes,
-  parent interview scheduling, family history and attachments.
-- `add_observation`, `mark_homework` and `mark_attendance` save the whole session
-  form the way the page's Guardar button does, replaying every other student
-  unchanged. With `notify_family`, Clickedu itself sends the email on save; the page
-  does not confirm delivery.
+- Los parsers se validaron con el Clickedu de un centro. El inicio de sesión y la
+  estructura de las páginas son comunes a todo Clickedu, pero si una página sale vacía
+  en tu centro, abre un issue con el HTML (sin datos personales) y se puede ajustar.
+- `get_inbox` / `get_chat_contacts` pueden añadir una `note` cuando un módulo es un
+  tablón de avisos o una SPA en JSON sin nada que mostrar para tu cuenta.
+- `get_class_behaviour` solo se validó con una clase sin nada registrado; los informes
+  con datos se leen de forma genérica a partir de las cabeceras de la tabla. Avisa si
+  ves algo raro.
+- Las escrituras de notas (`set_grade`, `calculate_grades`, `set_subject_remark`) y las
+  herramientas de columnas nunca usan "Guardar i tancar matèria", que bloquea la
+  materia.
+- `get_class_grades` de un grupo entero y de todas las evaluaciones es una respuesta
+  muy grande; pide una evaluación o un alumno cada vez.
+- Aún no implementado: incidencias y méritos, notas de sesión y de grupo, citas con
+  familias, historial de familias y adjuntos.
+- `add_observation`, `mark_homework` y `mark_attendance` guardan todo el formulario de
+  la sesión como lo hace el botón Guardar de la página, reenviando sin cambios al resto
+  de alumnos. Con `notify_family`, es Clickedu quien envía el correo al guardar; la
+  página no confirma la entrega.
 
-## Agent skills
+## Skills para el agente
 
-`skills/` ships one Agent Skill per teacher task, so the assistant is triggered by
-what a teacher actually says (in Catalan and Spanish) and knows the right tool
-chain and guardrails. `clickedu-mcp connect` copies them to every installed app that
-reads skills (Claude Code, Codex, Antigravity, Gemini CLI).
+`skills/` incluye una Agent Skill por tarea docente, para que el asistente se active
+con lo que el docente dice de verdad (en catalán y en castellano) y sepa qué
+herramientas usar y con qué límites. `clickedu-mcp connect` las copia a todas las apps
+instaladas que leen skills (Claude Code, Codex, Antigravity, Gemini CLI).
 
-| Skill | Teacher says | Covers |
+| Skill | El docente dice | Cubre |
 | --- | --- | --- |
-| `clickedu-assistencia` | passar llista · pasar lista · marcar falta · qui ha faltat | read attendance + mark absent/present (preview → confirm) |
-| `clickedu-retards` | posar un retard · marcar retraso/tardanza · ha arribat tard | mark late (preview → confirm) |
-| `clickedu-horari` | el meu horari · mi horario · què tinc avui | the weekly schedule |
-| `clickedu-classes` | les meves classes · mis alumnos · llista de classe | subjects and class rosters |
-| `clickedu-sessio` | la sessió de · què toca · contingut de la sessió | one session's detail |
-| `clickedu-missatges` | enviar missatge a família · avisar a | send one message (preview → confirm) |
-| `clickedu-safata` | missatges rebuts · mi bandeja · xat | read inbox and chat contacts |
-| `clickedu-calendari` | calendari · eventos | calendar events |
-| `clickedu-documents` | documents · arxius · ficheros | documents and files |
-| `clickedu-observacions` | posa una observació · avisa la família · pon una observación | one student's session observation, optional family email (preview → confirm) |
-| `clickedu-converses` | anota l'entrevista · resum de l'entrevista · conversa del tutor | one interview summary in a tutored student's file (preview → confirm) |
-| `clickedu-justificar` | justifica les faltes de · justificar en bloc · justificar faltas | one tutored student's absences/lates in a date range (preview → confirm) |
-| `clickedu-deures` | no ha fet els deures · falta de deberes · marca deures | one student's homework for a session (preview → confirm) |
-| `clickedu-tutoria` | resum mensual acumulat · indicadors de la classe · notes de totes les matèries · qui té PI · anotacions del grup | tutor group: monthly A/AJ/R/RJ, behaviour, indicators, cross-subject grades, notes and personal data (read-only) |
-| `clickedu-resum-avaluacio-tutoria` | resum avaluació tutoria · resum de la 1a avaluació · quantes suspeses porta · preparar la junta | tutor group: every subject's final grade per student for one term, failed counts, per-subject averages and % insufficient (read-only) |
-| `clickedu-alumne` | seguiment de l'alumne · dia a dia · quines faltes té · ha fet els deures | one student's day-by-day log (read-only) |
-| `clickedu-avaluacio` | les notes de · posa-li un 7 a · ponle un 7 en · notas de la 1ª evaluación | sections, activities, weights and grades; one grade or one student's recalculation at a time (preview → confirm) |
-| `clickedu-columnes` | afegeix una columna · canvia el percentatge · esborra la columna · añade una columna · cambia el peso | create, rename, reweight or delete one evaluation column at a time (preview → confirm); deleting also deletes its grades |
-| `clickedu-butlleti` | observació del butlletí · comentario del boletín · nota per al tutor | one student's end-of-term subject remark, optionally in your saved phrases (preview → confirm) |
+| `clickedu-assistencia` | pasar lista · passar llista · marcar falta · quién ha faltado | leer la asistencia y marcar falta o presente (vista previa → confirmación) |
+| `clickedu-retards` | marcar retraso/tardanza · posar un retard · ha llegado tarde | marcar retraso (vista previa → confirmación) |
+| `clickedu-horari` | mi horario · el meu horari · qué tengo hoy | el horario semanal |
+| `clickedu-classes` | mis clases · mis alumnos · lista de clase | materias y listas de clase |
+| `clickedu-sessio` | la sesión de · qué toca · contenido de la sesión | el detalle de una sesión |
+| `clickedu-missatges` | enviar mensaje a la familia · avisar a | enviar un mensaje (vista previa → confirmación) |
+| `clickedu-safata` | mensajes recibidos · mi bandeja · chat | leer la bandeja de entrada y los contactos del chat |
+| `clickedu-calendari` | calendario · eventos | eventos del calendario |
+| `clickedu-documents` | documentos · archivos · ficheros | documentos y archivos |
+| `clickedu-observacions` | pon una observación · avisa a la familia · posa una observació | la observación de un alumno en una sesión, con correo opcional a la familia (vista previa → confirmación) |
+| `clickedu-converses` | anota la entrevista · resumen de la entrevista · conversa del tutor | el resumen de una entrevista en la ficha de un alumno tutorado (vista previa → confirmación) |
+| `clickedu-justificar` | justificar faltas · justifica les faltes de · justificar en bloque | las faltas o retrasos de un alumno tutorado en un rango de fechas (vista previa → confirmación) |
+| `clickedu-deures` | no ha hecho los deberes · falta de deberes · marca deures | los deberes de un alumno en una sesión (vista previa → confirmación) |
+| `clickedu-tutoria` | resumen mensual acumulado · indicadores de la clase · notas de todas las materias · quién tiene PI · anotaciones del grupo | grupo de tutoría: A/AJ/R/RJ mensual, conducta, indicadores, notas de todas las materias, notas y datos personales (solo lectura) |
+| `clickedu-resum-avaluacio-tutoria` | resumen de evaluación de tutoría · resumen de la 1ª evaluación · cuántas suspende · preparar la junta | grupo de tutoría: la nota final de cada materia por alumno en una evaluación, suspensos, medias por materia y % de insuficientes (solo lectura) |
+| `clickedu-alumne` | seguimiento del alumno · día a día · qué faltas tiene · ha hecho los deberes | el día a día de un alumno (solo lectura) |
+| `clickedu-avaluacio` | las notas de · ponle un 7 en · posa-li un 7 a · notas de la 1ª evaluación | apartados, actividades, pesos y notas; una nota o el recálculo de un alumno cada vez (vista previa → confirmación) |
+| `clickedu-columnes` | añade una columna · cambia el peso · borra la columna · afegeix una columna | crear, renombrar, cambiar el peso o borrar una columna de evaluación cada vez (vista previa → confirmación); borrarla también borra sus notas |
+| `clickedu-butlleti` | comentario del boletín · observació del butlletí · nota para el tutor | el comentario de final de evaluación de un alumno, opcionalmente con tus frases guardadas (vista previa → confirmación) |
 
-Write skills (`clickedu-assistencia`, `clickedu-retards`, `clickedu-observacions`, `clickedu-deures`, `clickedu-converses`, `clickedu-justificar`, `clickedu-avaluacio`, `clickedu-columnes`, `clickedu-butlleti`, `clickedu-missatges`)
-encode the per-action preview-then-confirm and the no-bulk / no-impersonation rules.
+Las skills de escritura (`clickedu-assistencia`, `clickedu-retards`,
+`clickedu-observacions`, `clickedu-deures`, `clickedu-converses`, `clickedu-justificar`,
+`clickedu-avaluacio`, `clickedu-columnes`, `clickedu-butlleti`, `clickedu-missatges`)
+incluyen la regla de vista previa y confirmación por acción, y las de nada masivo y
+nada de suplantación.
 
-## Development
+## Desarrollo
 
 ```sh
 git clone https://github.com/elehmanndev/clickedu-mcp
 cd clickedu-mcp
 uv sync
-cp .env.example .env    # or run: uv run clickedu-mcp setup
+cp .env.example .env    # o ejecuta: uv run clickedu-mcp setup
 uv run python -c "from clickedu_mcp.session import get_session; get_session(); print('login ok')"
 ```
 
-Credentials are read from real environment variables first, then
-`~/.clickedu-mcp/config.env`, then `./.env`. To register a checkout in an app, point
-it at `uv --directory /ABSOLUTE/PATH/TO/clickedu-mcp run clickedu-mcp`. The server
-performs the two-step login (username/password, then pass-file upload), reuses the
-cookie jar, and re-logs in when the session expires.
+Las credenciales se leen primero de las variables de entorno, después de
+`~/.clickedu-mcp/config.env` y por último de `./.env`. Para registrar una copia local
+en una app, apúntala a `uv --directory /RUTA/ABSOLUTA/A/clickedu-mcp run clickedu-mcp`.
+El servidor hace el inicio de sesión en dos pasos (usuario y contraseña, y después la
+subida del archivo de paso), reutiliza las cookies y vuelve a entrar cuando la sesión
+caduca.
 
-## Contributing
+## Contribuir
 
-PRs welcome, with one rule: you are the author of what you submit and can explain and
-have run it. Keep secrets out of code, tests and fixtures. Do not add bulk writes,
-autonomous runs, or impersonation. See [AGENTS.md](AGENTS.md) for the tool and skill
-conventions.
+Los PR son bienvenidos, con una regla: eres el autor de lo que envías, puedes
+explicarlo y lo has ejecutado. No pongas secretos en el código, los tests ni los
+fixtures. No añadas escrituras masivas, ejecuciones autónomas ni suplantación.
+Consulta [AGENTS.md](AGENTS.md) para las convenciones de herramientas y skills.
 
-## License
+## Licencia
 
-MIT, see [LICENSE](LICENSE).
+MIT, ver [LICENSE](LICENSE).
