@@ -1,8 +1,8 @@
 # clickedu-mcp
 
 A local [MCP](https://modelcontextprotocol.io) server that lets a teacher run their
-**Clickedu** daily workflow from an AI assistant (Claude Desktop, Claude Code, or any
-MCP client): pass the register, mark homework and observations, read and enter
+**Clickedu** daily workflow from an AI assistant (Claude, Codex in the ChatGPT app, Antigravity,
+Gemini CLI, or any MCP client): pass the register, mark homework and observations, read and enter
 grades, write report-card remarks, follow your tutor group, and read your
 schedule, calendar, messages and files. Every write is one action you confirm in
 the moment.
@@ -24,30 +24,93 @@ disk. Nothing is sent anywhere except Clickedu itself.
   will not be accepted as a contribution.
 - You are responsible for complying with your school's and your country's data rules.
 
-## Quick start (runs on your laptop)
+## Instal·lació per a docents (5 minuts)
 
-If you use **Codex CLI**, **Claude Code**, **Cursor**, or any tool that runs a local
-MCP server, this is the whole setup. It runs on your own laptop; your students' data
-never leaves your machine.
+Funciona amb **Claude** (app d'escriptori o Claude Code), **Codex** (dins l'app
+d'escriptori de ChatGPT o al terminal) i **Gemini** (Antigravity o Gemini CLI).
+Abans de començar, tingues a mà l'adreça del Clickedu de l'escola, el teu usuari i
+contrasenya, i l'**arxiu de pas** (el fitxer que puges a Clickedu com a segon pas per
+entrar).
 
-Install [uv](https://docs.astral.sh/uv/) (one line, see its site), then:
+**1. Obre el terminal i enganxa una línia.**
+
+Mac: obre l'app *Terminal* (Cmd+Espai, escriu "Terminal") i enganxa:
 
 ```sh
-# 1) one-time: enter your school URL, login and pass file
-uvx --from git+https://github.com/elehmanndev/clickedu-mcp clickedu-mcp setup
-
-# 2) add it to Codex (one line)
-codex mcp add clickedu -- uvx --from git+https://github.com/elehmanndev/clickedu-mcp clickedu-mcp
+curl -LsSf https://raw.githubusercontent.com/elehmanndev/clickedu-mcp/main/install.sh | sh
 ```
 
-`setup` stores everything under `~/.clickedu-mcp/` and tests your login before you
-finish. For Claude Code the second line is
-`claude mcp add clickedu -- uvx --from git+https://github.com/elehmanndev/clickedu-mcp clickedu-mcp`.
-For Claude Desktop / Cursor, use the same command/args in their MCP config.
+Windows: obre *PowerShell* (botó Inici, escriu "PowerShell") i enganxa:
 
-> ChatGPT and the Codex cloud connector only accept *remote* MCP servers over OAuth,
-> which cannot run locally like this. Local MCP (above) is the simple path; a remote
-> deployment is far more involved and is out of scope for most teachers.
+```powershell
+powershell -ExecutionPolicy ByPass -c "irm https://raw.githubusercontent.com/elehmanndev/clickedu-mcp/main/install.ps1 | iex"
+```
+
+Et demanarà l'escola, l'usuari, la contrasenya i l'arxiu de pas (arrossega'l a la
+finestra). Comprova que pots entrar i connecta Clickedu a totes les apps d'IA que
+tinguis instal·lades.
+
+**2. Tanca del tot l'app d'IA i torna-la a obrir.**
+
+**3. Enganxa aquest missatge a l'assistent:**
+
+```text
+Comprova que tens connectat Clickedu: digues-me quines classes tinc avui i explica'm en poques línies què et puc demanar. Recorda que qualsevol canvi a Clickedu me l'has d'ensenyar abans i no el pots fer sense que jo t'ho confirmi.
+```
+
+Per actualitzar, torna a executar la mateixa línia del pas 1. Si canvies la
+contrasenya de Clickedu, executa `clickedu-mcp setup` al terminal.
+
+<details>
+<summary><b>Instalación para docentes (castellano)</b></summary>
+
+Funciona con **Claude** (app de escritorio o Claude Code), **Codex** (dentro de la app
+de escritorio de ChatGPT o en el terminal) y **Gemini** (Antigravity o Gemini CLI).
+Ten a mano la dirección del Clickedu del centro, tu usuario y contraseña, y el
+**archivo de paso** (el fichero que subes a Clickedu como segundo paso para entrar).
+
+**1. Abre el terminal y pega una línea.** Mac: app *Terminal*. Windows: *PowerShell*.
+Usa la misma línea de arriba según tu sistema. Te pedirá el centro, el usuario, la
+contraseña y el archivo de paso (arrástralo a la ventana), comprobará que puedes entrar
+y conectará Clickedu a las apps de IA que tengas instaladas.
+
+**2. Cierra del todo la app de IA y vuelve a abrirla.**
+
+**3. Pega este mensaje al asistente:**
+
+```text
+Comprueba que tienes conectado Clickedu: dime qué clases tengo hoy y explícame en pocas líneas qué te puedo pedir. Recuerda que cualquier cambio en Clickedu me lo tienes que enseñar antes y no puedes hacerlo sin que yo te lo confirme.
+```
+
+Para actualizar, vuelve a ejecutar la misma línea del paso 1. Si cambias la contraseña
+de Clickedu, ejecuta `clickedu-mcp setup` en el terminal.
+
+</details>
+
+### What the installer does
+
+`install.sh` / `install.ps1` install [uv](https://docs.astral.sh/uv/) if it is
+missing, install `clickedu-mcp` as a uv tool straight from the GitHub archive (no git
+needed, Python 3.14 is fetched by uv), and run `clickedu-mcp setup`. Setup stores the
+login under `~/.clickedu-mcp/` (permissions 600), tests it, and then runs
+`clickedu-mcp connect`, which adds a `clickedu` server, launched by its absolute path
+because desktop apps do not see the terminal's PATH, to every app it finds:
+
+| App | MCP config | Skills copied to |
+| --- | --- | --- |
+| Claude Desktop | `claude_desktop_config.json` | (uses the server's built-in instructions) |
+| Claude Code | `claude mcp add --scope user` | `~/.claude/skills/` |
+| Codex (ChatGPT desktop app, CLI, IDE) | `~/.codex/config.toml` | `~/.agents/skills/` |
+| Antigravity (app, CLI, IDE) | `~/.gemini/config/mcp_config.json` | `~/.gemini/config/skills/` |
+| Gemini CLI | `~/.gemini/settings.json` | `~/.agents/skills/` |
+
+Every file it edits is backed up as `<file>.bak` first, and a file it cannot parse is
+left untouched. Run `clickedu-mcp connect` again after installing a new app. To remove
+it: `uv tool uninstall clickedu-mcp`, delete `~/.clickedu-mcp/`, the `clickedu` entry
+in each app and the `clickedu-*` skill folders.
+
+> The ChatGPT website and the Gemini website cannot start a program on your computer,
+> so they cannot use this. Use the desktop apps or CLIs above.
 
 ## What it does
 
@@ -134,55 +197,6 @@ re-reads the page afterwards to verify the change.
 `mark_attendance` re-reads the whole session form and flips only the one student, so
 no one else's attendance is touched, then re-reads the page to verify the change.
 
-## Requirements
-
-- [uv](https://docs.astral.sh/uv/) (Python toolchain and runner).
-- Your Clickedu **pass file** (the `arxiu de pas` your school issued you, the file you
-  upload as the second login step).
-
-## Setup
-
-```sh
-git clone https://github.com/elehmanndev/clickedu-mcp
-cd clickedu-mcp
-cp .env.example .env    # then edit .env
-uv sync
-```
-
-Fill `.env` with your school URL, your login, and the absolute path to your pass file.
-Leave `CLICKEDU_ID_USUARI` blank: it is scraped on first login and printed so you can
-pin it. Confirm login works:
-
-```sh
-uv run python -c "from clickedu_mcp.session import get_session; get_session(); print('login ok')"
-```
-
-## Use it from your assistant
-
-Register it as a stdio MCP server. Claude Code:
-
-```sh
-claude mcp add clickedu -- uv --directory /ABSOLUTE/PATH/TO/clickedu-mcp run clickedu-mcp
-```
-
-Claude Desktop / other MCP clients (`claude_desktop_config.json`):
-
-```json
-{
-  "mcpServers": {
-    "clickedu": {
-      "command": "uv",
-      "args": ["--directory", "/ABSOLUTE/PATH/TO/clickedu-mcp", "run", "clickedu-mcp"]
-    }
-  }
-}
-```
-
-The server reads `.env` from its own directory, performs the two-step login
-(username/password, then pass-file upload), reuses the cookie jar, and re-logs in
-automatically when the session expires. Each page is decoded with the charset it
-declares (most Clickedu pages are ISO-8859-15, some AJAX answers are UTF-8).
-
 ## Notes
 
 - Parsers were validated against one school's Clickedu instance. The login flow and
@@ -207,8 +221,8 @@ declares (most Clickedu pages are ISO-8859-15, some AJAX answers are UTF-8).
 
 `skills/` ships one Agent Skill per teacher task, so the assistant is triggered by
 what a teacher actually says (in Catalan and Spanish) and knows the right tool
-chain and guardrails. Clients that support skills (Claude Code, Codex, Cursor)
-pick them up from the repo.
+chain and guardrails. `clickedu-mcp connect` copies them to every installed app that
+reads skills (Claude Code, Codex, Antigravity, Gemini CLI).
 
 | Skill | Teacher says | Covers |
 | --- | --- | --- |
@@ -234,6 +248,22 @@ pick them up from the repo.
 
 Write skills (`clickedu-assistencia`, `clickedu-retards`, `clickedu-observacions`, `clickedu-deures`, `clickedu-converses`, `clickedu-justificar`, `clickedu-avaluacio`, `clickedu-columnes`, `clickedu-butlleti`, `clickedu-missatges`)
 encode the per-action preview-then-confirm and the no-bulk / no-impersonation rules.
+
+## Development
+
+```sh
+git clone https://github.com/elehmanndev/clickedu-mcp
+cd clickedu-mcp
+uv sync
+cp .env.example .env    # or run: uv run clickedu-mcp setup
+uv run python -c "from clickedu_mcp.session import get_session; get_session(); print('login ok')"
+```
+
+Credentials are read from real environment variables first, then
+`~/.clickedu-mcp/config.env`, then `./.env`. To register a checkout in an app, point
+it at `uv --directory /ABSOLUTE/PATH/TO/clickedu-mcp run clickedu-mcp`. The server
+performs the two-step login (username/password, then pass-file upload), reuses the
+cookie jar, and re-logs in when the session expires.
 
 ## Contributing
 
