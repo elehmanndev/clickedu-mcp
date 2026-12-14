@@ -26,8 +26,8 @@ disk. Nothing is sent anywhere except Clickedu itself.
 
 ## Instal·lació per a docents (5 minuts)
 
-Funciona amb **Claude** (app d'escriptori o Claude Code), **Codex** (dins l'app
-d'escriptori de ChatGPT o al terminal) i **Gemini** (Antigravity o Gemini CLI).
+Funciona amb **Claude** (app d'escriptori o Claude Code), **ChatGPT** (app
+d'escriptori o Codex; la web no) i **Gemini** (Antigravity o Gemini CLI; l'app de Gemini no).
 Abans de començar, tingues a mà l'adreça del Clickedu de l'escola, el teu usuari i
 contrasenya, i l'**arxiu de pas** (el fitxer que puges a Clickedu com a segon pas per
 entrar).
@@ -64,8 +64,8 @@ contrasenya de Clickedu, executa `clickedu-mcp setup` al terminal.
 <details>
 <summary><b>Instalación para docentes (castellano)</b></summary>
 
-Funciona con **Claude** (app de escritorio o Claude Code), **Codex** (dentro de la app
-de escritorio de ChatGPT o en el terminal) y **Gemini** (Antigravity o Gemini CLI).
+Funciona con **Claude** (app de escritorio o Claude Code), **ChatGPT** (app
+de escritorio o Codex; la web no) y **Gemini** (Antigravity o Gemini CLI; la app de Gemini no).
 Ten a mano la dirección del Clickedu del centro, tu usuario y contraseña, y el
 **archivo de paso** (el fichero que subes a Clickedu como segundo paso para entrar).
 
@@ -109,8 +109,10 @@ left untouched. Run `clickedu-mcp connect` again after installing a new app. To 
 it: `uv tool uninstall clickedu-mcp`, delete `~/.clickedu-mcp/`, the `clickedu` entry
 in each app and the `clickedu-*` skill folders.
 
-> The ChatGPT website and the Gemini website cannot start a program on your computer,
-> so they cannot use this. Use the desktop apps or CLIs above.
+> The ChatGPT desktop app works (it is detected even if never opened, and reads the
+> same `~/.codex/config.toml` as Codex). The ChatGPT and Gemini websites, and the
+> Gemini desktop app, cannot start a program on your computer, so they cannot use
+> this; for Gemini use Antigravity, Google's desktop app that can.
 
 ## What it does
 

@@ -175,6 +175,18 @@ def _install_skills(dest: Path, skills: dict[str, dict[str, bytes]]) -> str:
     return f"{len(skills)} skills in {dest}"
 
 
+def _desktop_app(mac_name: str, win_globs: list[str]) -> bool:
+    """True if a desktop app is installed, even if it was never opened."""
+    system = platform.system()
+    if system == "Darwin":
+        return any((d / f"{mac_name}.app").exists()
+                   for d in (Path("/Applications"), _home() / "Applications"))
+    if system == "Windows":
+        local = Path(os.environ.get("LOCALAPPDATA", _home() / "AppData" / "Local"))
+        return any(any(local.glob(g)) for g in win_globs)
+    return False
+
+
 # --- main --------------------------------------------------------------------
 
 def connect(verbose: bool = True) -> int:
@@ -192,12 +204,14 @@ def connect(verbose: bool = True) -> int:
         results.append(("Claude Code", _claude_code(cmd, args)))
         skill_dirs.append(home / ".claude" / "skills")
 
-    if (home / ".codex").is_dir() or shutil.which("codex"):
+    if ((home / ".codex").is_dir() or shutil.which("codex")
+            or _desktop_app("ChatGPT", ["Packages/OpenAI.ChatGPT*", "Programs/ChatGPT*"])):
         codex_home = Path(os.environ.get("CODEX_HOME", home / ".codex"))
         results.append(("Codex / ChatGPT", _set_codex_server(codex_home / "config.toml", cmd, args)))
         skill_dirs.append(home / ".agents" / "skills")
 
-    if (home / ".gemini" / "config").is_dir() or shutil.which("agy"):
+    if ((home / ".gemini" / "config").is_dir() or shutil.which("agy")
+            or _desktop_app("Antigravity", ["Programs/Antigravity*"])):
         results.append(("Antigravity",
                         _set_json_server(home / ".gemini" / "config" / "mcp_config.json", entry)))
         skill_dirs.append(home / ".gemini" / "config" / "skills")
