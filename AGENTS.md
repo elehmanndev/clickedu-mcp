@@ -21,8 +21,14 @@ handles students' data, so keep that in mind in every change.
 ## Layout
 
 - `src/clickedu_mcp/`: `session.py` (two-step login, cookie reuse, ISO-8859-15
-  decode), `parse.py` (HTML to clean dicts), `server.py` (FastMCP stdio, the tools),
-  `config.py` (per-user `~/.clickedu-mcp/` config and the `setup` command).
+  decode), `parse.py` (HTML to clean dicts), `server.py` (FastMCP stdio, the tools
+  and the server instructions every client receives), `config.py` (per-user
+  `~/.clickedu-mcp/` config and the `setup` command, in ca/es/en), `connect.py`
+  (`clickedu-mcp connect`: registers the server and copies the skills into each
+  installed AI app, backing up every file it edits).
+- `install.sh`, `install.ps1`: the teacher one-liners (install uv, install the tool
+  from the GitHub archive, run setup). The teacher onboarding in the README is the
+  supported path; keep it working for a non-technical teacher on macOS and Windows.
 - `skills/`: one Agent Skill per teacher task (see below).
 
 ## Tools
@@ -179,7 +185,8 @@ Each skill is a directory under `skills/` with a `SKILL.md`. Conventions:
 ```sh
 uv sync
 uv run python -c "import clickedu_mcp.server"   # imports clean
-uvx --from . clickedu-mcp setup                 # the teacher onboarding path
+uv run clickedu-mcp setup                       # the teacher setup (then connect)
+CLICKEDU_MCP_SOURCE=file:///tmp/x.zip sh install.sh   # the one-liner, from a git archive of HEAD
 ```
 
 The person who opens the pull request is the author: you must be able to explain

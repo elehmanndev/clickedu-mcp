@@ -16,7 +16,23 @@ from mcp.server.fastmcp import FastMCP
 from . import parse
 from .session import ClickeduSession, LoginError, get_session
 
-mcp = FastMCP("clickedu")
+INSTRUCTIONS = """\
+Clickedu tools for a teacher's own account. Answer in the teacher's language
+(usually Catalan or Spanish) and in plain words: the teacher is not technical.
+
+- Reads are free. Every write (attendance, homework, observations, grades,
+  columns, remarks, messages, justifications) is one action: call it first
+  without confirm, show the teacher the preview in plain words, and only call it
+  again with confirm=true after the teacher says yes to that exact change.
+- Never loop a write over a class or a list of students, never chain writes the
+  teacher did not ask for one by one, and never impersonate a student.
+- If a write offers to email the family, say so in the preview.
+- A result with status "error" means Clickedu could not be read: say so, never
+  present it as an empty list. A login error usually means the password changed:
+  tell the teacher to run `clickedu-mcp setup` again in a terminal.
+"""
+
+mcp = FastMCP("clickedu", instructions=INSTRUCTIONS)
 
 
 def _ok(payload: dict[str, Any]) -> str:
@@ -1928,10 +1944,29 @@ def list_message_recipients(query: str = "") -> str:
 def main() -> None:
     import sys
 
-    if len(sys.argv) > 1 and sys.argv[1] == "setup":
+    cmd = sys.argv[1] if len(sys.argv) > 1 else ""
+    if cmd == "setup":
         from .config import setup
 
         raise SystemExit(setup())
+    if cmd == "connect":
+        from .connect import connect
+
+        raise SystemExit(connect())
+    if cmd in ("-h", "--help", "help"):
+        print(
+            "clickedu-mcp setup     enter your school, login and pass file, then connect your AI apps\n"
+            "clickedu-mcp connect   add Clickedu to the AI apps on this computer again\n"
+            "clickedu-mcp           run the MCP server (your AI app starts it by itself)"
+        )
+        raise SystemExit(0)
+    if sys.stdin.isatty():
+        print(
+            "This is the Clickedu connector for your AI app; the app starts it by itself.\n"
+            "To set it up or change your password, run:  clickedu-mcp setup",
+            file=sys.stderr,
+        )
+        raise SystemExit(0)
 
     # If no credentials are configured yet, guide the user instead of crashing
     # cryptically when the MCP client launches us.
